@@ -170,12 +170,19 @@ const config = useRuntimeConfig()
 const { requestOtp } = useAuth()
 const { email, pendingSignup } = useSession()
 
+// Restore from a previous submission on this same signup attempt
+// (pendingSignup/email persist via useState) - without this, clicking
+// "Edit email" on the OTP screen and coming back here re-created this
+// component with every field blank again, forcing the whole form to
+// be retyped just to fix one character in the email.
 const form = reactive({
-  fullName: '',
-  email: '',
-  mobile: '',
-  postcode: '',
-  password: '',
+  fullName: pendingSignup.value
+    ? [pendingSignup.value.firstName, pendingSignup.value.lastName].filter(Boolean).join(' ')
+    : '',
+  email: email.value || '',
+  mobile: pendingSignup.value?.phone || '',
+  postcode: pendingSignup.value?.postcode || '',
+  password: pendingSignup.value?.password || '',
   marketingOptIn: false,
 })
 
