@@ -3,7 +3,12 @@
     <div class="relative z-10 flex flex-col min-h-screen">
       <!-- Header -->
       <div class="verification-header">
-        <BackButton />
+        <button type="button" class="verification-back" @click="goBack">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          Back
+        </button>
       </div>
 
       <!-- Main Content -->
@@ -14,6 +19,9 @@
             We sent a 6-digit verification code to your email<br />
             <span class="font-medium">{{ email }}</span>
           </p>
+          <button type="button" class="verification-content__edit-email" @click="goBack">
+            Edit email
+          </button>
         </div>
 
         <!-- Code Input -->
@@ -75,6 +83,7 @@ const {
   handleCodeComplete,
   verifyCode,
   resendCode,
+  goBack,
 } = useVerificationCode()
 </script>
 
@@ -84,8 +93,12 @@ const {
   @apply pt-6 px-6;
 }
 
-.verification-header__back {
-  @apply text-white flex items-center hover:text-white/80 transition-colors;
+.verification-back {
+  @apply inline-flex items-center gap-1.5 text-base font-medium text-brand-aqua-text bg-transparent border-0 p-0;
+}
+
+.verification-back svg {
+  @apply w-[17px] h-[17px];
 }
 
 /* Verification Content */
@@ -105,6 +118,11 @@ const {
 .verification-content__subtitle {
   @apply text-16-medium leading-relaxed;
   color: #4a5568;
+}
+
+.verification-content__edit-email {
+  @apply mt-3 font-medium text-brand-aqua-text bg-transparent border-0 p-0;
+  font-size: 14px;
 }
 
 .verification-content__code {
