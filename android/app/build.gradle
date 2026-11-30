@@ -13,7 +13,12 @@ android {
         applicationId "io.umovingu"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
+        // Play Store rejects a release whose versionCode isn't strictly
+        // higher than the last one already on the app (same rule
+        // TestFlight enforces for the iOS build number) - CI passes
+        // -PversionCode=<n> with the next number fetched from the Play
+        // Developer API. Local/manual builds keep using 2 unchanged.
+        versionCode project.hasProperty('versionCode') ? project.property('versionCode').toInteger() : 2
         versionName "1.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

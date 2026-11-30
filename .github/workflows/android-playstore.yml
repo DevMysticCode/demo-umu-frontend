@@ -1,0 +1,96 @@
+name: android-playstore
+
+# Builds the signed Android App Bundle and uploads it to the Play
+# Store's Internal Testing track automatically on every push to main -
+# the Android equivalent of ios-testflight.yml. No macOS runner needed
+# here (Gradle builds fine on Linux), so this uses the free ubuntu-latest
+# runner.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  playstore:
+    name: build and upload to Play Store
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: install JS deps
+        run: npm ci --legacy-peer-deps
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: build web app + sync Android project
+        run: npm run mobile:build:bundled:android
+        env:
+          CAPACITOR_APP_ID: ${{ secrets.CAPACITOR_APP_ID }}
+          NUXT_PUBLIC_API_BASE: ${{ secrets.NUXT_PUBLIC_API_BASE }}
+          NUXT_PUBLIC_STRIPE_KEY: ${{ secrets.NUXT_PUBLIC_STRIPE_KEY }}
+          NUXT_PUBLIC_MAPBOX_TOKEN: ${{ secrets.NUXT_PUBLIC_MAPBOX_TOKEN }}
+          NUXT_PUBLIC_GOOGLE_API_KEY: ${{ secrets.NUXT_PUBLIC_GOOGLE_API_KEY }}
+          NUXT_PUBLIC_OS_API_KEY: ${{ secrets.NUXT_PUBLIC_OS_API_KEY }}
+
+      - name: decode signing keystore
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/umu-upload-key.jks
+
+      - name: write keystore.properties
+        run: |
+          cat > android/app/keystore.properties <<EOF
+          storeFile=umu-upload-key.jks
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          EOF
+
+      - name: decode Google Play credentials
+        run: |
+          echo "${{ secrets.GOOGLE_PLAY_CREDENTIALS_BASE64 }}" | base64 --decode > /tmp/play-adc.json
+          echo "GOOGLE_PLAY_CLIENT_ID=$(jq -r .client_id /tmp/play-adc.json)" >> "$GITHUB_ENV"
+          echo "GOOGLE_PLAY_CLIENT_SECRET=$(jq -r .client_secret /tmp/play-adc.json)" >> "$GITHUB_ENV"
+          echo "GOOGLE_PLAY_REFRESH_TOKEN=$(jq -r .refresh_token /tmp/play-adc.json)" >> "$GITHUB_ENV"
+          rm -f /tmp/play-adc.json
+
+      # versionCode is baked into the bundle at build time, unlike the
+      # iOS build number (which fastlane can bump after the archive
+      # exists) - so the next number has to be known before gradle runs.
+      - name: determine next version code
+        id: version
+        run: |
+          chmod +x scripts/play-next-version-code.sh
+          ./scripts/play-next-version-code.sh
+        env:
+          PACKAGE_NAME: io.umovingu
+          TRACK: internal
+
+      - name: build signed release bundle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease -PversionCode=${{ steps.version.outputs.version_code }}
+
+      - name: clean up keystore
+        if: always()
+        run: rm -f android/app/umu-upload-key.jks android/app/keystore.properties
+
+      - name: upload to Play Store (internal track)
+        run: |
+          chmod +x scripts/play-store-upload.sh
+          ./scripts/play-store-upload.sh
+        env:
+          PACKAGE_NAME: io.umovingu
+          AAB_PATH: android/app/build/outputs/bundle/release/app-release.aab
+          TRACK: internal
