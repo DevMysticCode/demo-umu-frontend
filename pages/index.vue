@@ -1456,11 +1456,22 @@ const currentSample = computed(() => samples[sampleType.value])
   height: 15px;
 }
 
-/* Deck */
+/* Deck - a physical stack of overlapping acrylic/glass sheets. Depth comes
+   from three independent cues that each stay subtle enough not to repeat
+   the earlier "shrinking fan" bug: (1) a slight translateZ per layer under
+   a long `perspective`, anchored top-center so the shrink happens at the
+   HIDDEN bottom of each sheet rather than its visible top lip; (2) a tiny
+   alternating translateX so sheets don't sit in a perfectly dead-straight
+   column; (3) a layered box-shadow (inset top highlight = the lip catching
+   light, inset bottom shade = the sheet's own thickness, plus ambient +
+   directional + contact shadow = the sheet above casting onto the one
+   below). The 62px `top` increments are unchanged - they're what makes
+   each lower sheet visibly peek out from under the one above. */
 .deck-wrap {
   margin: 22px 22px 0;
   position: relative;
   height: 670px;
+  perspective: 1600px;
 }
 .deck-card {
   position: absolute;
@@ -1469,6 +1480,8 @@ const currentSample = computed(() => samples[sampleType.value])
   height: 360px;
   border-radius: 22px;
   cursor: pointer;
+  transform-style: preserve-3d;
+  transform-origin: top center;
   transition: top 0.55s cubic-bezier(0.22, 0.94, 0.32, 1.04),
     transform 0.55s cubic-bezier(0.22, 0.94, 0.32, 1.04), box-shadow 0.4s,
     opacity 0.4s;
@@ -1477,11 +1490,15 @@ const currentSample = computed(() => samples[sampleType.value])
   display: flex;
   flex-direction: column;
   color: #fff;
-  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.32),
-    0 4px 8px rgba(0, 0, 0, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  border-bottom: 5px solid rgba(0, 0, 0, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -14px 18px -8px rgba(0, 0, 0, 0.3),
+    0 2px 3px rgba(0, 0, 0, 0.14), 0 14px 22px -6px rgba(0, 0, 0, 0.26),
+    0 32px 54px -14px rgba(0, 0, 0, 0.32);
 }
 .deck-card.HomeScore {
-  background: radial-gradient(
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.4), transparent 38%),
+    radial-gradient(
       circle at 88% 24%,
       rgba(255, 255, 255, 0.16),
       transparent 28%
@@ -1489,7 +1506,8 @@ const currentSample = computed(() => samples[sampleType.value])
     linear-gradient(135deg, #00aaa4 0%, #00968f 100%);
 }
 .deck-card.passport {
-  background: radial-gradient(
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.14), transparent 38%),
+    radial-gradient(
       circle at 82% 24%,
       rgba(124, 104, 186, 0.35),
       transparent 34%
@@ -1497,13 +1515,16 @@ const currentSample = computed(() => samples[sampleType.value])
     linear-gradient(135deg, #211b44 0%, #1a1536 100%);
 }
 .deck-card.aisha {
-  background: #c18a38;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.3), transparent 38%),
+    linear-gradient(145deg, #d5a44a 0%, #c18a38 55%, #a8752e 100%);
 }
 .deck-card.market {
-  background: #1a1535;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.1), transparent 38%),
+    linear-gradient(145deg, #241d47 0%, #1a1535 60%, #140f29 100%);
 }
 .deck-card.founding {
-  background: radial-gradient(
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.55), transparent 42%),
+    radial-gradient(
       circle at 85% 20%,
       rgba(255, 255, 255, 0.5),
       transparent 32%
@@ -1512,32 +1533,32 @@ const currentSample = computed(() => samples[sampleType.value])
 }
 .deck-card[data-pos='1'] {
   top: 0;
-  transform: none;
+  transform: translateZ(0) translateX(0);
   z-index: 6;
 }
 .deck-card[data-pos='2'] {
   top: 62px;
-  transform: none;
+  transform: translateZ(-9px) translateX(-3px);
   z-index: 5;
 }
 .deck-card[data-pos='3'] {
   top: 124px;
-  transform: none;
+  transform: translateZ(-18px) translateX(3px);
   z-index: 4;
 }
 .deck-card[data-pos='4'] {
   top: 186px;
-  transform: none;
+  transform: translateZ(-27px) translateX(-3px);
   z-index: 3;
 }
 .deck-card[data-pos='5'] {
   top: 248px;
-  transform: none;
+  transform: translateZ(-36px) translateX(3px);
   z-index: 2;
 }
 .deck-card[data-pos='6'] {
   top: 310px;
-  transform: none;
+  transform: translateZ(-45px) translateX(-3px);
   z-index: 1;
 }
 
@@ -1570,6 +1591,9 @@ const currentSample = computed(() => samples[sampleType.value])
   gap: 7px;
   flex: 1;
   min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dc-peek-label::before {
   content: '';
@@ -1720,7 +1744,8 @@ const currentSample = computed(() => samples[sampleType.value])
    other card assumes white-on-dark text, so eyebrow/pill/headline/sub
    all need dark-text overrides here. ── */
 .deck-card.explore {
-  background: radial-gradient(
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.65), transparent 40%),
+    radial-gradient(
       circle at 85% 18%,
       rgba(0, 161, 154, 0.1),
       transparent 45%
