@@ -90,6 +90,7 @@ jobs:
         env:
           PACKAGE_NAME: io.umovingu
           TRACK: internal
+          GOOGLE_PLAY_QUOTA_PROJECT: umovingu-play-mgmt
 
       - name: build signed release bundle
         working-directory: android
@@ -109,3 +110,4 @@ jobs:
           PACKAGE_NAME: io.umovingu
           AAB_PATH: android/app/build/outputs/bundle/release/app-release.aab
           TRACK: internal
+          GOOGLE_PLAY_QUOTA_PROJECT: umovingu-play-mgmt
