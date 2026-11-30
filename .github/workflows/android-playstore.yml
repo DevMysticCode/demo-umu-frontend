@@ -32,7 +32,9 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          # Capacitor's android module targets Java 21 source compat -
+          # confirmed by "error: invalid source release: 21" with JDK 17.
+          java-version: '21'
 
       - name: build web app + sync Android project
         run: npm run mobile:build:bundled:android
