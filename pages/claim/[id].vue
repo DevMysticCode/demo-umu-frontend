@@ -914,6 +914,49 @@
         </div>
       </div>
 
+      <!-- Editable retry details - a rejection used to be retried by
+           silently resending the exact same (possibly wrong) address/name;
+           this lets the customer actually see and fix what's being sent. -->
+      <div
+        v-if="lrResult?.status !== 'IN_PROGRESS'"
+        class="cl-card cl-mb-sm cl-w-full"
+        style="max-width: 360px"
+      >
+        <div class="cl-eyebrow cl-mb-sm">Check and correct these before retrying</div>
+        <div class="cl-field-wrap">
+          <div class="cl-field-label">First name</div>
+          <input v-model="lrOverride.forename" class="cl-edit-input" type="text" />
+        </div>
+        <div class="cl-field-wrap">
+          <div class="cl-field-label">Last name</div>
+          <input v-model="lrOverride.surname" class="cl-edit-input" type="text" />
+        </div>
+        <div class="cl-edit-row">
+          <div class="cl-field-wrap" style="flex: 1">
+            <div class="cl-field-label">House number</div>
+            <input v-model="lrOverride.buildingNumber" class="cl-edit-input" type="text" placeholder="e.g. 9" />
+          </div>
+          <div class="cl-field-wrap" style="flex: 2">
+            <div class="cl-field-label">House name (if no number)</div>
+            <input v-model="lrOverride.buildingName" class="cl-edit-input" type="text" placeholder="e.g. Rose Cottage" />
+          </div>
+        </div>
+        <div class="cl-field-wrap">
+          <div class="cl-field-label">Street</div>
+          <input v-model="lrOverride.streetName" class="cl-edit-input" type="text" />
+        </div>
+        <div class="cl-edit-row">
+          <div class="cl-field-wrap" style="flex: 1">
+            <div class="cl-field-label">Town/city</div>
+            <input v-model="lrOverride.cityName" class="cl-edit-input" type="text" />
+          </div>
+          <div class="cl-field-wrap" style="flex: 1">
+            <div class="cl-field-label">Postcode</div>
+            <input v-model="lrOverride.postcode" class="cl-edit-input" type="text" />
+          </div>
+        </div>
+      </div>
+
       <div class="cl-w-full" style="max-width: 360px; display: flex; gap: 8px">
         <button class="cl-btn-ghost" style="flex: 1" @click="step = 'search'">
           Try another property
@@ -922,6 +965,15 @@
           Retry
         </button>
       </div>
+
+      <!-- Payment already ran before this point (see payClaimFee) - if
+           ownership genuinely can't be confirmed after correcting the
+           details above, point them at support rather than leaving them
+           stuck with a charge and no way forward. -->
+      <p class="cl-body cl-center" style="max-width: 320px; margin-top: 16px; font-size: 0.8125rem; color: #64748b">
+        Still not working after double-checking the details?
+        <NuxtLink to="/profile/support" class="cl-refund-link">Contact us for help or a refund</NuxtLink>.
+      </p>
     </div>
 
     <!-- ════════════════════════════ OWNER-CLAIM PAYMENT ════════════════════════════ -->
@@ -1006,7 +1058,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { Stripe, StripeCardElement } from '@stripe/stripe-js'
 import PropertySearchInput from '~/components/property/PropertySearchInput.vue'
@@ -1119,6 +1171,8 @@ const issueLoading = ref(false)
 
 // Profile (for proprietor name)
 const userFullName = ref<string>('')
+const userFirstName = ref<string>('')
+const userLastName = ref<string>('')
 
 // ── Helpers ──────────────────────────────────────────────────
 function token() {
@@ -1215,6 +1269,8 @@ async function loadProfile() {
     })
     const n = [p?.firstName, p?.lastName].filter(Boolean).join(' ').trim()
     userFullName.value = n || p?.email || 'Property owner'
+    userFirstName.value = p?.firstName || ''
+    userLastName.value = p?.lastName || ''
   } catch {
     userFullName.value = 'Property owner'
   }
@@ -1325,6 +1381,60 @@ interface LrCheckResult {
 }
 const lrResult = ref<LrCheckResult | null>(null)
 const lrErrorMessage = ref('')
+
+// Launch-blocker fix (2026-11-30): a rejected check used to be retried by
+// just re-running runLrSearch() with the exact same (often wrong)
+// address/name baked in on the backend - the customer had no way to see
+// or correct what was actually being sent. These are pre-filled with a
+// best-effort client-side split of the same shape the backend uses, then
+// shown as editable fields on the lr-failed screen; Retry now sends
+// whatever is in here as overrides instead of silently resending.
+const lrOverride = reactive({
+  forename: '',
+  surname: '',
+  buildingNumber: '',
+  buildingName: '',
+  streetName: '',
+  cityName: '',
+  postcode: '',
+})
+
+// Mirrors the backend's splitAddressForHmlr (property.service.ts) closely
+// enough to pre-fill a sensible starting point for the user to correct -
+// it doesn't need to be perfect, just a reasonable default to edit from.
+function splitAddressForEdit(addressLine1: string | null | undefined): {
+  buildingNumber: string
+  buildingName: string
+  streetName: string
+} {
+  const v = (addressLine1 || '').trim()
+  if (!v) return { buildingNumber: '', buildingName: '', streetName: '' }
+  const commaIdx = v.lastIndexOf(',')
+  let descriptor = ''
+  let rest = v
+  if (commaIdx !== -1) {
+    descriptor = v.slice(0, commaIdx).trim()
+    rest = v.slice(commaIdx + 1).trim()
+  }
+  const m = rest.match(/^(\d+[a-zA-Z]?(?:-\d+[a-zA-Z]?)?)\s+(.+)$/)
+  if (m) {
+    return { buildingNumber: m[1], buildingName: descriptor, streetName: m[2].trim() }
+  }
+  return descriptor
+    ? { buildingNumber: '', buildingName: descriptor, streetName: rest }
+    : { buildingNumber: '', buildingName: rest, streetName: '' }
+}
+
+function prefillLrOverride() {
+  const split = splitAddressForEdit(selectedProperty.value?.addressLine1)
+  lrOverride.forename ||= userFirstName.value
+  lrOverride.surname ||= userLastName.value
+  lrOverride.buildingNumber ||= split.buildingNumber
+  lrOverride.buildingName ||= split.buildingName
+  lrOverride.streetName ||= split.streetName
+  lrOverride.cityName ||= selectedProperty.value?.city || ''
+  lrOverride.postcode ||= selectedProperty.value?.postcode || ''
+}
 
 // ── Display fields (prefer live HMLR result, fall back to selectedProperty) ──
 const tenureDisplay = computed(() => selectedProperty.value?.tenure || '-')
@@ -1803,6 +1913,21 @@ async function runLrSearch() {
   // Real Business Gateway Online Owner Verification call.
   //   Dev/sandbox: append `?lr=eoov-fm-1` to the URL to pin a stub scenario.
   const lrScenario = (route.query?.lr as string | undefined)?.trim()
+  // Only non-empty fields are sent - on the very first attempt lrOverride
+  // is still blank (only prefillLrOverride(), called on failure, fills
+  // it), so this is a no-op then and the backend uses its own stored
+  // data exactly as before. On a retry after the user has seen (and
+  // possibly corrected) these fields, whatever's in them now goes
+  // instead of the backend silently reusing the same values again.
+  const overrideBody: Record<string, string> = {}
+  if (lrOverride.forename.trim()) overrideBody.forenameOverride = lrOverride.forename.trim()
+  if (lrOverride.surname.trim()) overrideBody.surnameOverride = lrOverride.surname.trim()
+  if (lrOverride.buildingNumber.trim()) overrideBody.buildingNumberOverride = lrOverride.buildingNumber.trim()
+  if (lrOverride.buildingName.trim()) overrideBody.buildingNameOverride = lrOverride.buildingName.trim()
+  if (lrOverride.streetName.trim()) overrideBody.streetNameOverride = lrOverride.streetName.trim()
+  if (lrOverride.cityName.trim()) overrideBody.cityNameOverride = lrOverride.cityName.trim()
+  if (lrOverride.postcode.trim()) overrideBody.postcodeOverride = lrOverride.postcode.trim()
+
   let result: LrCheckResult
   try {
     result = await $fetch<LrCheckResult>(
@@ -1810,7 +1935,7 @@ async function runLrSearch() {
       {
         method: 'POST',
         headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-        body: lrScenario ? { messageId: lrScenario } : {},
+        body: { ...(lrScenario ? { messageId: lrScenario } : {}), ...overrideBody },
       },
     )
   } catch (e: any) {
@@ -1840,8 +1965,12 @@ async function runLrSearch() {
     return
   }
 
-  // Anything else — render the actionable failure screen.
+  // Anything else — render the actionable failure screen. Pre-fill the
+  // editable fields now, not before, so the first attempt's request body
+  // stays untouched (see overrideBody above) and this only ever acts as
+  // a "here's what we're about to resend, fix it if it's wrong" step.
   lrErrorMessage.value = describeLrFailure(result)
+  prefillLrOverride()
   step.value = 'lr-failed'
 }
 
@@ -2292,6 +2421,29 @@ onBeforeUnmount(() => {
 }
 .cl-w-full {
   width: 100%;
+}
+.cl-edit-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  color: #1e293b;
+  background: #fff;
+}
+.cl-edit-input:focus {
+  outline: none;
+  border-color: #00a19a;
+}
+.cl-edit-row {
+  display: flex;
+  gap: 10px;
+}
+.cl-refund-link {
+  color: #00726c;
+  font-weight: 600;
+  text-decoration: underline;
 }
 .cl-text-l {
   text-align: left;
