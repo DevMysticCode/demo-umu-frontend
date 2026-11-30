@@ -915,22 +915,22 @@
       </div>
 
       <!-- Editable retry details - a rejection used to be retried by
-           silently resending the exact same (possibly wrong) address/name;
-           this lets the customer actually see and fix what's being sent. -->
+           silently resending the exact same (possibly wrong) address;
+           this lets the customer actually see and fix what's being sent.
+           Name and postcode are deliberately NOT editable here (security
+           fix, pre-launch 2026-11-30): a prior version let the identity
+           and postcode sent to HMLR be overridden, which would have let
+           anyone who passed their own KYC claim a different owner's
+           property just by typing a different name/postcode. Only the
+           house number/name, street and town can be corrected - the
+           identity comes from the KYC check server-side, and the
+           postcode is always the one on the claimed property. -->
       <div
         v-if="lrResult?.status !== 'IN_PROGRESS'"
         class="cl-card cl-mb-sm cl-w-full"
         style="max-width: 360px"
       >
-        <div class="cl-eyebrow cl-mb-sm">Check and correct these before retrying</div>
-        <div class="cl-field-wrap">
-          <div class="cl-field-label">First name</div>
-          <input v-model="lrOverride.forename" class="cl-edit-input" type="text" />
-        </div>
-        <div class="cl-field-wrap">
-          <div class="cl-field-label">Last name</div>
-          <input v-model="lrOverride.surname" class="cl-edit-input" type="text" />
-        </div>
+        <div class="cl-eyebrow cl-mb-sm">Check and correct the address before retrying</div>
         <div class="cl-edit-row">
           <div class="cl-field-wrap" style="flex: 1">
             <div class="cl-field-label">House number</div>
@@ -945,15 +945,13 @@
           <div class="cl-field-label">Street</div>
           <input v-model="lrOverride.streetName" class="cl-edit-input" type="text" />
         </div>
-        <div class="cl-edit-row">
-          <div class="cl-field-wrap" style="flex: 1">
-            <div class="cl-field-label">Town/city</div>
-            <input v-model="lrOverride.cityName" class="cl-edit-input" type="text" />
-          </div>
-          <div class="cl-field-wrap" style="flex: 1">
-            <div class="cl-field-label">Postcode</div>
-            <input v-model="lrOverride.postcode" class="cl-edit-input" type="text" />
-          </div>
+        <div class="cl-field-wrap">
+          <div class="cl-field-label">Town/city</div>
+          <input v-model="lrOverride.cityName" class="cl-edit-input" type="text" />
+        </div>
+        <div class="cl-field-wrap">
+          <div class="cl-field-label">Postcode (fixed to this property)</div>
+          <div class="cl-edit-readonly">{{ lrOverride.postcode || '—' }}</div>
         </div>
       </div>
 
@@ -1171,8 +1169,6 @@ const issueLoading = ref(false)
 
 // Profile (for proprietor name)
 const userFullName = ref<string>('')
-const userFirstName = ref<string>('')
-const userLastName = ref<string>('')
 
 // ── Helpers ──────────────────────────────────────────────────
 function token() {
@@ -1269,8 +1265,6 @@ async function loadProfile() {
     })
     const n = [p?.firstName, p?.lastName].filter(Boolean).join(' ').trim()
     userFullName.value = n || p?.email || 'Property owner'
-    userFirstName.value = p?.firstName || ''
-    userLastName.value = p?.lastName || ''
   } catch {
     userFullName.value = 'Property owner'
   }
@@ -1384,14 +1378,20 @@ const lrErrorMessage = ref('')
 
 // Launch-blocker fix (2026-11-30): a rejected check used to be retried by
 // just re-running runLrSearch() with the exact same (often wrong)
-// address/name baked in on the backend - the customer had no way to see
-// or correct what was actually being sent. These are pre-filled with a
+// address baked in on the backend - the customer had no way to see or
+// correct what was actually being sent. These are pre-filled with a
 // best-effort client-side split of the same shape the backend uses, then
 // shown as editable fields on the lr-failed screen; Retry now sends
 // whatever is in here as overrides instead of silently resending.
+//
+// SECURITY (pre-launch 2026-11-30): forename/surname fields were REMOVED
+// from this object entirely - they used to be editable here and sent as
+// overrides, which would have let anyone who passed their own KYC claim
+// a different owner's property just by typing a different name. The
+// identity HMLR sees is now always the server-side Persona-verified one.
+// postcode stays here for display only (read-only in the template) -
+// never sent as an editable override.
 const lrOverride = reactive({
-  forename: '',
-  surname: '',
   buildingNumber: '',
   buildingName: '',
   streetName: '',
@@ -1427,8 +1427,6 @@ function splitAddressForEdit(addressLine1: string | null | undefined): {
 
 function prefillLrOverride() {
   const split = splitAddressForEdit(selectedProperty.value?.addressLine1)
-  lrOverride.forename ||= userFirstName.value
-  lrOverride.surname ||= userLastName.value
   lrOverride.buildingNumber ||= split.buildingNumber
   lrOverride.buildingName ||= split.buildingName
   lrOverride.streetName ||= split.streetName
@@ -1920,8 +1918,6 @@ async function runLrSearch() {
   // possibly corrected) these fields, whatever's in them now goes
   // instead of the backend silently reusing the same values again.
   const overrideBody: Record<string, string> = {}
-  if (lrOverride.forename.trim()) overrideBody.forenameOverride = lrOverride.forename.trim()
-  if (lrOverride.surname.trim()) overrideBody.surnameOverride = lrOverride.surname.trim()
   if (lrOverride.buildingNumber.trim()) overrideBody.buildingNumberOverride = lrOverride.buildingNumber.trim()
   if (lrOverride.buildingName.trim()) overrideBody.buildingNameOverride = lrOverride.buildingName.trim()
   if (lrOverride.streetName.trim()) overrideBody.streetNameOverride = lrOverride.streetName.trim()
@@ -2439,6 +2435,16 @@ onBeforeUnmount(() => {
 .cl-edit-row {
   display: flex;
   gap: 10px;
+}
+.cl-edit-readonly {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  color: #64748b;
+  background: #f8fafc;
 }
 .cl-refund-link {
   color: #00726c;
