@@ -264,9 +264,12 @@ const shortSellersNote = computed(() => {
 
 const shortGenericContent = computed(() => {
   const value = genericContent.value
-  const text = Array.isArray(value)
-    ? value[0] || 'Click to view details'
-    : value || 'Click to view details'
+  // Block content is an array of {type, text} objects: use the first
+  // block's text, not the object itself (which printed as raw JSON).
+  const first = Array.isArray(value) ? value[0] : value
+  const text =
+    (first && typeof first === 'object' ? first.text : first) ||
+    'Click to view details'
   return text.length > 50 ? text.slice(0, 50) + '...' : text
 })
 
