@@ -344,34 +344,6 @@
         />
       </div>
 
-      <div class="cta-section">
-        <div class="cta-cards">
-          <button
-            type="button"
-            class="cta-card"
-            @click="navigateTo('/onboarding/signin')"
-          >
-            <img
-              src="/op-icons/landing/signIn.png"
-              alt=""
-              class="cta-card-icon"
-            />
-            <span class="cta-card-link">Sign in</span>
-          </button>
-          <button
-            type="button"
-            class="cta-card primary"
-            @click="navigateTo('/onboarding/signup')"
-          >
-            <img
-              src="/op-icons/landing/createAccount.png"
-              alt=""
-              class="cta-card-icon"
-            />
-            <span class="cta-card-link">Create account</span>
-          </button>
-        </div>
-      </div>
     </div>
 
     <!-- ══════════════════════ MARKET ══════════════════════ -->
@@ -1540,33 +1512,33 @@ const currentSample = computed(() => samples[sampleType.value])
 }
 .deck-card[data-pos='1'] {
   top: 0;
-  transform: scale(1);
-  z-index: 4;
+  transform: none;
+  z-index: 6;
 }
 .deck-card[data-pos='2'] {
   top: 62px;
-  transform: scale(0.985);
-  z-index: 3;
+  transform: none;
+  z-index: 5;
 }
 .deck-card[data-pos='3'] {
   top: 124px;
-  transform: scale(0.97);
-  z-index: 2;
+  transform: none;
+  z-index: 4;
 }
 .deck-card[data-pos='4'] {
   top: 186px;
-  transform: scale(0.955);
-  z-index: 1;
+  transform: none;
+  z-index: 3;
 }
 .deck-card[data-pos='5'] {
   top: 248px;
-  transform: scale(0.94);
-  z-index: 0;
+  transform: none;
+  z-index: 2;
 }
 .deck-card[data-pos='6'] {
   top: 310px;
-  transform: scale(0.925);
-  z-index: -1;
+  transform: none;
+  z-index: 1;
 }
 
 .dc-peek {
@@ -2164,49 +2136,6 @@ const currentSample = computed(() => samples[sampleType.value])
   width: 22px;
   border-radius: 100px;
   background: #00a19a;
-}
-
-.cta-section {
-  padding: 18px 22px 24px;
-}
-.cta-cards {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.cta-card {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  text-align: left;
-  font-family: inherit;
-  background: #f7f7fa;
-  border: 1px solid #ececef;
-  border-radius: 12px;
-  padding: 11px 10px;
-  cursor: pointer;
-}
-.cta-card.primary {
-  background: linear-gradient(135deg, #e2f7f5, #f0fbfa);
-  border-color: rgba(0, 161, 154, 0.25);
-  box-shadow: 0 6px 18px rgba(0, 161, 154, 0.14);
-}
-.cta-card-icon {
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-.cta-card-link {
-  min-width: 0;
-  font-size: 0.8438rem;
-  color: #231d45;
-  font-weight: 800;
-  letter-spacing: -0.2px;
-  white-space: nowrap;
 }
 
 /* Sub-screen back bar */
