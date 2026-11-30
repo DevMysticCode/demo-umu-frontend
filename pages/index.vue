@@ -11,7 +11,22 @@
           <span>umovingu</span>
         </div>
         <div class="brand-spacer" />
-        <div class="beta-pill">Beta</div>
+        <div class="hdr-auth-row">
+          <button
+            type="button"
+            class="hdr-btn outline"
+            @click="navigateTo('/onboarding/signin')"
+          >
+            Sign in
+          </button>
+          <button
+            type="button"
+            class="hdr-btn solid"
+            @click="navigateTo('/onboarding/signup')"
+          >
+            Create account
+          </button>
+        </div>
       </div>
 
       <!-- Hero -->
@@ -280,6 +295,19 @@
                 <div class="dc-mk-num">£2.7k</div>
                 <div class="dc-mk-label">Lost</div>
               </div>
+            </div>
+          </div>
+
+          <!-- Founding Homeowners body -->
+          <div v-if="card.id === 'founding'" class="dc-content">
+            <div class="dc-header-block">
+              <div class="dc-headline">
+                Be one of the first<br />1 million homeowners.
+              </div>
+            </div>
+            <div class="dc-sub">
+              Founding homeowners get lifetime perks and help shape UMU as we
+              build toward mandation. Spots are limited to the first 1 million.
             </div>
           </div>
 
@@ -1021,6 +1049,13 @@ const cards = [
     peekPill: 'Why it matters',
     cta: 'Read the case',
   },
+  {
+    id: 'founding',
+    peekLabel: 'Founding Homeowners',
+    peekSub: 'Be part of the first 1 million shaping Umovingu.',
+    peekPill: 'First 1M',
+    cta: 'Join as a founding homeowner',
+  },
 ]
 // Fixed reference order the deck always rotates around — never mutated,
 // so every rotation (manual click or tour step) is relative to this same
@@ -1057,6 +1092,7 @@ function onCardCta(id: string) {
   else if (id === 'passport') navigateTo('/dashboard')
   else if (id === 'aisha') screen.value = 'aisha'
   else if (id === 'market') screen.value = 'market'
+  else if (id === 'founding') navigateTo('/onboarding/signup')
 }
 
 // "See a sample" pill on the Property Passport card — was previously
@@ -1379,6 +1415,32 @@ const currentSample = computed(() => samples[sampleType.value])
   border: 1px solid #00a19a;
   text-transform: uppercase;
 }
+.hdr-auth-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hdr-btn {
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: -0.1px;
+  border-radius: 100px;
+  padding: 9px 16px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hdr-btn.outline {
+  background: #fff;
+  color: #00726c;
+  border: 1.5px solid #00a19a;
+}
+.hdr-btn.solid {
+  background: linear-gradient(135deg, #00bfb3 0%, #00897f 100%);
+  color: #fff;
+  border: none;
+  box-shadow: 0 6px 16px rgba(0, 161, 154, 0.3);
+}
 
 .hero {
   padding: 22px 22px 0;
@@ -1426,7 +1488,7 @@ const currentSample = computed(() => samples[sampleType.value])
 .deck-wrap {
   margin: 22px 22px 0;
   position: relative;
-  height: 608px;
+  height: 670px;
 }
 .deck-card {
   position: absolute;
@@ -1468,6 +1530,14 @@ const currentSample = computed(() => samples[sampleType.value])
 .deck-card.market {
   background: #1a1535;
 }
+.deck-card.founding {
+  background: radial-gradient(
+      circle at 85% 20%,
+      rgba(255, 255, 255, 0.5),
+      transparent 32%
+    ),
+    linear-gradient(135deg, #d7f3ec 0%, #eaf8f3 100%);
+}
 .deck-card[data-pos='1'] {
   top: 0;
   transform: scale(1);
@@ -1492,6 +1562,11 @@ const currentSample = computed(() => samples[sampleType.value])
   top: 248px;
   transform: scale(0.94);
   z-index: 0;
+}
+.deck-card[data-pos='6'] {
+  top: 310px;
+  transform: scale(0.925);
+  z-index: -1;
 }
 
 .dc-peek {
@@ -1758,6 +1833,42 @@ const currentSample = computed(() => samples[sampleType.value])
   border-color: rgba(0, 161, 154, 0.2);
 }
 
+/* ── Founding Homeowners - also a light card, dark-on-light treatment
+   both front-facing and peeking, with a gold accent pill to match. ── */
+.deck-card.founding {
+  color: #231d45;
+}
+.deck-card.founding .dc-eyebrow {
+  color: #8a6a1f;
+}
+.deck-card.founding .dc-eyebrow .dot {
+  background: #d4a429;
+}
+.deck-card.founding .dc-pill,
+.deck-card.founding .dc-peek-pill {
+  background: rgba(212, 164, 41, 0.16);
+  color: #8a6a1f;
+  border-color: rgba(212, 164, 41, 0.3);
+}
+.deck-card.founding .dc-headline {
+  color: #231d45;
+}
+.deck-card.founding .dc-sub {
+  color: #6b7089;
+}
+.deck-card.founding .dc-peek-label {
+  color: #231d45;
+}
+.deck-card.founding .dc-peek-label::before {
+  background: #d4a429;
+}
+.deck-card.founding .dc-peek-sub {
+  color: #6b7089;
+}
+.deck-card.founding .dc-peek-chev {
+  color: #9c98ad;
+}
+
 .deck-card.HomeScore .dc-headline,
 .deck-card.passport .dc-headline {
   font-size: 1.375rem;
@@ -1965,7 +2076,8 @@ const currentSample = computed(() => samples[sampleType.value])
 .deck-card.passport .dc-cta,
 .deck-card.aisha .dc-cta,
 .deck-card.market .dc-cta,
-.deck-card.explore .dc-cta {
+.deck-card.explore .dc-cta,
+.deck-card.founding .dc-cta {
   width: min(100%, 212px);
   justify-content: space-between;
   border: 0;
@@ -1990,6 +2102,13 @@ const currentSample = computed(() => samples[sampleType.value])
 }
 .deck-card.explore .dc-cta:hover {
   background: #00918b;
+}
+.deck-card.founding .dc-cta {
+  background: #231d45;
+  color: #fff;
+}
+.deck-card.founding .dc-cta:hover {
+  background: #1a1535;
 }
 .deck-card.passport .dc-cta {
   /* "Start a property passport" is the longest CTA label in the deck -
@@ -2021,7 +2140,8 @@ const currentSample = computed(() => samples[sampleType.value])
 .deck-card.HomeScore .dc-cta svg,
 .deck-card.passport .dc-cta svg,
 .deck-card.aisha .dc-cta svg,
-.deck-card.market .dc-cta svg {
+.deck-card.market .dc-cta svg,
+.deck-card.founding .dc-cta svg {
   width: 18px;
   height: 18px;
 }
