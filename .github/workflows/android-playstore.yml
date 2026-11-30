@@ -59,11 +59,24 @@ jobs:
           EOF
 
       - name: decode Google Play credentials
+        # A value exported via GITHUB_ENV is NOT auto-masked in logs the
+        # way a direct ${{ secrets.X }} reference is - confirmed (run
+        # 46388901642): the refresh token and client secret printed in
+        # plaintext in this step's own "env:" listing on the next job
+        # step, because GitHub only knows to redact a secret it can
+        # trace back to the Secrets store itself. ::add-mask:: registers
+        # each value as a secret explicitly, closing that gap.
         run: |
           echo "${{ secrets.GOOGLE_PLAY_CREDENTIALS_BASE64 }}" | base64 --decode > /tmp/play-adc.json
-          echo "GOOGLE_PLAY_CLIENT_ID=$(jq -r .client_id /tmp/play-adc.json)" >> "$GITHUB_ENV"
-          echo "GOOGLE_PLAY_CLIENT_SECRET=$(jq -r .client_secret /tmp/play-adc.json)" >> "$GITHUB_ENV"
-          echo "GOOGLE_PLAY_REFRESH_TOKEN=$(jq -r .refresh_token /tmp/play-adc.json)" >> "$GITHUB_ENV"
+          CLIENT_ID=$(jq -r .client_id /tmp/play-adc.json)
+          CLIENT_SECRET=$(jq -r .client_secret /tmp/play-adc.json)
+          REFRESH_TOKEN=$(jq -r .refresh_token /tmp/play-adc.json)
+          echo "::add-mask::$CLIENT_ID"
+          echo "::add-mask::$CLIENT_SECRET"
+          echo "::add-mask::$REFRESH_TOKEN"
+          echo "GOOGLE_PLAY_CLIENT_ID=$CLIENT_ID" >> "$GITHUB_ENV"
+          echo "GOOGLE_PLAY_CLIENT_SECRET=$CLIENT_SECRET" >> "$GITHUB_ENV"
+          echo "GOOGLE_PLAY_REFRESH_TOKEN=$REFRESH_TOKEN" >> "$GITHUB_ENV"
           rm -f /tmp/play-adc.json
 
       # versionCode is baked into the bundle at build time, unlike the
