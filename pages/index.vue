@@ -1456,21 +1456,22 @@ const currentSample = computed(() => samples[sampleType.value])
   height: 15px;
 }
 
-/* Deck - the reference shows each lower sheet as a FULLY independent,
-   fully rounded short bar with its own drop shadow - NOT a sliver peeking
-   out from behind a much taller hidden card. The earlier attempts kept
-   every card at a fixed tall height and only exposed its bottom edge,
-   which meant the visible strip's top edge was a flat clip, not a rounded
-   corner - that's the actual mismatch, not the tilt amount. Fix: the
-   front card is tall (full content), every other card collapses to a
-   short bar (just its peek row) via `height`, with a real gap between
-   bars so each one's rounding, shadow and thickness are fully visible on
-   their own, like individually cut presentation boards set down one
-   below the next. */
+/* Deck - a physical stack of overlapping acrylic/glass sheets, each one
+   leaning back into the screen behind the one in front of it. Each sheet
+   pivots on its OWN bottom edge (transform-origin: bottom center) with a
+   small, increasing rotateX + translateZ per layer - the bottom lip (the
+   only part of a non-front sheet that's ever visible) barely moves, while
+   the rest of the sheet recedes backward and slightly upward, which is
+   what actually reads as "tilted back" rather than just "smaller". The
+   62px `top` increments still control how much of each sheet peeks out
+   from under the one above. Depth is reinforced with a layered box-shadow
+   (top highlight + bottom thickness shade + contact/directional/ambient
+   shadow) and a solid border-bottom lip. */
 .deck-wrap {
   margin: 22px 22px 0;
   position: relative;
-  height: 850px;
+  height: 670px;
+  perspective: 950px;
 }
 .deck-card {
   position: absolute;
@@ -1479,19 +1480,21 @@ const currentSample = computed(() => samples[sampleType.value])
   height: 360px;
   border-radius: 22px;
   cursor: pointer;
-  transition: top 0.5s cubic-bezier(0.22, 0.94, 0.32, 1.04),
-    height 0.5s cubic-bezier(0.22, 0.94, 0.32, 1.04), box-shadow 0.4s,
+  transform-style: preserve-3d;
+  transform-origin: bottom center;
+  transition: top 0.55s cubic-bezier(0.22, 0.94, 0.32, 1.04),
+    transform 0.55s cubic-bezier(0.22, 0.94, 0.32, 1.04), box-shadow 0.4s,
     opacity 0.4s;
   overflow: hidden;
   padding: 22px;
   display: flex;
   flex-direction: column;
   color: #fff;
-  border-bottom: 6px solid rgba(0, 0, 0, 0.22);
+  border-bottom: 7px solid rgba(0, 0, 0, 0.22);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -16px 20px -8px rgba(0, 0, 0, 0.32),
-    0 2px 3px rgba(0, 0, 0, 0.16), 0 12px 20px -5px rgba(0, 0, 0, 0.26),
-    0 26px 40px -10px rgba(0, 0, 0, 0.28);
+    inset 0 -20px 24px -10px rgba(0, 0, 0, 0.38),
+    0 3px 4px rgba(0, 0, 0, 0.2), 0 18px 28px -6px rgba(0, 0, 0, 0.32),
+    0 42px 64px -14px rgba(0, 0, 0, 0.4);
 }
 .deck-card.HomeScore {
   background: linear-gradient(125deg, rgba(255, 255, 255, 0.4), transparent 38%),
@@ -1530,32 +1533,32 @@ const currentSample = computed(() => samples[sampleType.value])
 }
 .deck-card[data-pos='1'] {
   top: 0;
-  height: 360px;
+  transform: rotateX(0deg) translateZ(0);
   z-index: 6;
 }
 .deck-card[data-pos='2'] {
-  top: 376px;
-  height: 80px;
+  top: 62px;
+  transform: rotateX(5deg) translateZ(-16px);
   z-index: 5;
 }
 .deck-card[data-pos='3'] {
-  top: 472px;
-  height: 80px;
+  top: 124px;
+  transform: rotateX(9deg) translateZ(-30px);
   z-index: 4;
 }
 .deck-card[data-pos='4'] {
-  top: 568px;
-  height: 80px;
+  top: 186px;
+  transform: rotateX(13deg) translateZ(-42px);
   z-index: 3;
 }
 .deck-card[data-pos='5'] {
-  top: 664px;
-  height: 80px;
+  top: 248px;
+  transform: rotateX(17deg) translateZ(-53px);
   z-index: 2;
 }
 .deck-card[data-pos='6'] {
-  top: 760px;
-  height: 80px;
+  top: 310px;
+  transform: rotateX(21deg) translateZ(-63px);
   z-index: 1;
 }
 
@@ -1636,15 +1639,13 @@ const currentSample = computed(() => samples[sampleType.value])
   transition: opacity 0.4s 0.2s;
 }
 .deck-card:not([data-pos='1']) .dc-content,
-.deck-card:not([data-pos='1']) .dc-foot,
-.deck-card:not([data-pos='1']) .dc-top {
+.deck-card:not([data-pos='1']) .dc-foot {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s;
 }
 .deck-card[data-pos='1'] .dc-content,
-.deck-card[data-pos='1'] .dc-foot,
-.deck-card[data-pos='1'] .dc-top {
+.deck-card[data-pos='1'] .dc-foot {
   opacity: 1;
   transition: opacity 0.4s 0.2s;
 }
