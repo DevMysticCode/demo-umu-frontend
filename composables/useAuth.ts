@@ -65,12 +65,31 @@ export const useAuth = () => {
   // Throws if there's no valid cookie; callers should treat that as
   // "signed out" rather than retry.
   const refreshAccessToken = async () => {
-    const res: any = await $fetch(`${base}/auth/refresh/${APP_SLUG}`, {
-      method: 'POST',
-      credentials: 'include',
-    })
-    if (res?.token) setToken(res.token)
-    return res?.token as string
+    try {
+      const res: any = await $fetch(`${base}/auth/refresh/${APP_SLUG}`, {
+        method: 'POST',
+        credentials: 'include',
+      })
+      if (res?.token) setToken(res.token)
+      return res?.token as string
+    } catch (e: any) {
+      // Two tabs/devices refreshing at the same moment can both start from
+      // the same not-yet-rotated cookie - only one wins, and the backend
+      // tells the loser to retry (code: 'REFRESH_RACE') rather than
+      // treating it as a real "fully signed out" failure. By the time we
+      // see this, the cookie has already been updated by the winner, so a
+      // prompt retry picks it up and succeeds - found 2026-12-01 as the
+      // actual cause of unexpected sign-outs on concurrent page loads.
+      if (e?.data?.code === 'REFRESH_RACE') {
+        const res: any = await $fetch(`${base}/auth/refresh/${APP_SLUG}`, {
+          method: 'POST',
+          credentials: 'include',
+        })
+        if (res?.token) setToken(res.token)
+        return res?.token as string
+      }
+      throw e
+    }
   }
 
   // Best-effort server-side revocation (reads the refresh-token cookie, no
