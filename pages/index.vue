@@ -1456,22 +1456,11 @@ const currentSample = computed(() => samples[sampleType.value])
   height: 15px;
 }
 
-/* Deck - a physical stack of overlapping acrylic/glass sheets, each one
-   leaning back into the screen behind the one in front of it. Each sheet
-   pivots on its OWN bottom edge (transform-origin: bottom center) with a
-   small, increasing rotateX + translateZ per layer - the bottom lip (the
-   only part of a non-front sheet that's ever visible) barely moves, while
-   the rest of the sheet recedes backward and slightly upward, which is
-   what actually reads as "tilted back" rather than just "smaller". The
-   62px `top` increments still control how much of each sheet peeks out
-   from under the one above. Depth is reinforced with a layered box-shadow
-   (top highlight + bottom thickness shade + contact/directional/ambient
-   shadow) and a solid border-bottom lip. */
+/* Deck */
 .deck-wrap {
   margin: 22px 22px 0;
   position: relative;
   height: 670px;
-  perspective: 950px;
 }
 .deck-card {
   position: absolute;
@@ -1480,8 +1469,6 @@ const currentSample = computed(() => samples[sampleType.value])
   height: 360px;
   border-radius: 22px;
   cursor: pointer;
-  transform-style: preserve-3d;
-  transform-origin: bottom center;
   transition: top 0.55s cubic-bezier(0.22, 0.94, 0.32, 1.04),
     transform 0.55s cubic-bezier(0.22, 0.94, 0.32, 1.04), box-shadow 0.4s,
     opacity 0.4s;
@@ -1490,15 +1477,11 @@ const currentSample = computed(() => samples[sampleType.value])
   display: flex;
   flex-direction: column;
   color: #fff;
-  border-bottom: 7px solid rgba(0, 0, 0, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -20px 24px -10px rgba(0, 0, 0, 0.38),
-    0 3px 4px rgba(0, 0, 0, 0.2), 0 18px 28px -6px rgba(0, 0, 0, 0.32),
-    0 42px 64px -14px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.32),
+    0 4px 8px rgba(0, 0, 0, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 .deck-card.HomeScore {
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.4), transparent 38%),
-    radial-gradient(
+  background: radial-gradient(
       circle at 88% 24%,
       rgba(255, 255, 255, 0.16),
       transparent 28%
@@ -1506,8 +1489,7 @@ const currentSample = computed(() => samples[sampleType.value])
     linear-gradient(135deg, #00aaa4 0%, #00968f 100%);
 }
 .deck-card.passport {
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.14), transparent 38%),
-    radial-gradient(
+  background: radial-gradient(
       circle at 82% 24%,
       rgba(124, 104, 186, 0.35),
       transparent 34%
@@ -1515,16 +1497,13 @@ const currentSample = computed(() => samples[sampleType.value])
     linear-gradient(135deg, #211b44 0%, #1a1536 100%);
 }
 .deck-card.aisha {
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.3), transparent 38%),
-    linear-gradient(145deg, #d5a44a 0%, #c18a38 55%, #a8752e 100%);
+  background: #c18a38;
 }
 .deck-card.market {
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.1), transparent 38%),
-    linear-gradient(145deg, #241d47 0%, #1a1535 60%, #140f29 100%);
+  background: #1a1535;
 }
 .deck-card.founding {
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.55), transparent 42%),
-    radial-gradient(
+  background: radial-gradient(
       circle at 85% 20%,
       rgba(255, 255, 255, 0.5),
       transparent 32%
@@ -1533,32 +1512,32 @@ const currentSample = computed(() => samples[sampleType.value])
 }
 .deck-card[data-pos='1'] {
   top: 0;
-  transform: rotateX(0deg) translateZ(0);
+  transform: none;
   z-index: 6;
 }
 .deck-card[data-pos='2'] {
   top: 62px;
-  transform: rotateX(5deg) translateZ(-16px);
+  transform: none;
   z-index: 5;
 }
 .deck-card[data-pos='3'] {
   top: 124px;
-  transform: rotateX(9deg) translateZ(-30px);
+  transform: none;
   z-index: 4;
 }
 .deck-card[data-pos='4'] {
   top: 186px;
-  transform: rotateX(13deg) translateZ(-42px);
+  transform: none;
   z-index: 3;
 }
 .deck-card[data-pos='5'] {
   top: 248px;
-  transform: rotateX(17deg) translateZ(-53px);
+  transform: none;
   z-index: 2;
 }
 .deck-card[data-pos='6'] {
   top: 310px;
-  transform: rotateX(21deg) translateZ(-63px);
+  transform: none;
   z-index: 1;
 }
 
@@ -1591,9 +1570,6 @@ const currentSample = computed(() => samples[sampleType.value])
   gap: 7px;
   flex: 1;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .dc-peek-label::before {
   content: '';
@@ -1744,8 +1720,7 @@ const currentSample = computed(() => samples[sampleType.value])
    other card assumes white-on-dark text, so eyebrow/pill/headline/sub
    all need dark-text overrides here. ── */
 .deck-card.explore {
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.65), transparent 40%),
-    radial-gradient(
+  background: radial-gradient(
       circle at 85% 18%,
       rgba(0, 161, 154, 0.1),
       transparent 45%
