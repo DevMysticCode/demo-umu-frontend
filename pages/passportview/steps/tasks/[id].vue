@@ -78,21 +78,39 @@
       >
         <h3 class="property-photos-title">Property Photos</h3>
         <p class="property-photos-sub">
-          Upload photos of your property. These will appear in your listing and
-          buyer passport.
+          Upload photos of your property (outside, rooms, garden), or a PDF such as a
+          floor plan or brochure. Photos will appear in your listing and buyer passport.
         </p>
+        <p class="property-photos-hint">{{ UPLOAD_HINT_IMAGES_AND_PDF }}</p>
 
         <div v-if="propertyImages.length > 0" class="property-photos-grid">
           <div
             v-for="(img, index) in propertyImages"
-            :key="index"
+            :key="img"
             class="property-photo-item"
           >
+            <a
+              v-if="isPropertyFileTile(img)"
+              :href="img"
+              target="_blank"
+              rel="noopener"
+              class="property-file-tile"
+              :title="`Open ${uploadFileName(img)}`"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="property-file-icon">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+              <span class="property-file-kind">{{ isPdfUpload(img) ? 'PDF' : 'File' }}</span>
+              <span class="property-file-name">{{ uploadFileName(img) }}</span>
+              <span class="property-file-open">Open ↗</span>
+            </a>
             <img
+              v-else
               :src="img"
               :alt="`Photo ${index + 1}`"
               class="property-photo-thumb"
-              @error="onPropertyPhotoError($event, index)"
+              @error="onPropertyPhotoError(img)"
             />
             <button
               class="property-photo-delete"
@@ -133,10 +151,10 @@
                 stroke-linecap="round"
               />
             </svg>
-            {{ uploadingImages ? 'Uploading...' : 'Add Photos' }}
+            {{ uploadingImages ? 'Uploading...' : 'Add Photos or PDF' }}
             <input
               type="file"
-              accept="image/*"
+              :accept="UPLOAD_ACCEPT_IMAGES_AND_PDF"
               multiple
               class="hidden-file-input"
               :disabled="uploadingImages"
@@ -144,6 +162,9 @@
              id="a11y-field-id-43"/>
           </label>
         </div>
+        <ul v-if="propertyUploadErrors.length" class="property-photos-errors" role="alert">
+          <li v-for="(msg, i) in propertyUploadErrors" :key="i">{{ msg }}</li>
+        </ul>
       </div>
 
       <!-- The section's Notes task isn't a real, counted question (see
@@ -366,6 +387,15 @@
 <script setup>
 import { usePassportRuntime } from '~/composables/usePassportRuntime'
 import { normalizeUploadUrl, normalizeUploadUrls } from '~/utils/normalizeUploadUrl'
+import {
+  UPLOAD_ACCEPT_IMAGES_AND_PDF,
+  UPLOAD_HINT_IMAGES_AND_PDF,
+  UPLOAD_MAX_MB,
+  validateUploadFile,
+  withInferredType,
+  isPdfUpload,
+  uploadFileName,
+} from '~/utils/uploadRules'
 import QuestionPointsCard from '~/components/passport-view/QuestionPointsCard.vue'
 import SectionCompleteCelebration from '~/components/passport-view/SectionCompleteCelebration.vue'
 import RadioQuestion from '~/components/passport-view/questions/RadioQuestion.vue'
@@ -632,9 +662,25 @@ const { getPropertyImages, updatePropertyImages, uploadPropertyImage } =
   usePassportApi()
 const propertyImages = ref([])
 const uploadingImages = ref(false)
+const propertyUploadErrors = ref([])
+// URLs to render as a file tile instead of an <img>: PDFs (detected by
+// isPdfUpload) plus any stored upload whose thumbnail failed to load - a
+// tappable "Open" tile is more useful than a dead "Image unavailable"
+// picture (client report, 2026-12-01: Property Photos now also accepts
+// PDFs, e.g. a floor plan).
+const propertyFileTiles = ref(new Set())
 
 const runtimeConfig = useRuntimeConfig()
 const apiBase = String(runtimeConfig.public.apiBase ?? '')
+
+function isPropertyFileTile(url) {
+  return isPdfUpload(url) || propertyFileTiles.value.has(url)
+}
+function markPropertyFileTile(url) {
+  const next = new Set(propertyFileTiles.value)
+  next.add(url)
+  propertyFileTiles.value = next
+}
 
 async function loadPropertyImages() {
   const passportId = route.query.propertyId
@@ -655,45 +701,69 @@ async function handlePropertyImageUpload(event) {
   const passportId = route.query.propertyId
   if (!passportId) return
 
+  const errors = []
+  const valid = []
+  for (const file of files) {
+    const problem = validateUploadFile(file)
+    if (problem) errors.push(problem)
+    else valid.push(withInferredType(file))
+  }
+  propertyUploadErrors.value = errors
+  event.target.value = ''
+  if (!valid.length) return
+
   uploadingImages.value = true
   try {
-    const uploaded = await Promise.all(
-      files.map((file) => uploadPropertyImage(passportId, file)),
+    // allSettled: one bad file shouldn't throw away the ones that worked.
+    const results = await Promise.allSettled(
+      valid.map((file) => uploadPropertyImage(passportId, file)),
     )
-    const newImages = [
-      ...propertyImages.value,
-      ...uploaded.map((r) => normalizeUploadUrl(r.url, apiBase)),
-    ]
-    propertyImages.value = newImages
-    await updatePropertyImages(passportId, newImages)
-  } catch (err) {
-    console.error('Failed to upload property images:', err)
+    const added = []
+    results.forEach((r, i) => {
+      const file = valid[i]
+      if (r.status === 'fulfilled' && r.value?.url) {
+        added.push(normalizeUploadUrl(r.value.url, apiBase))
+      } else {
+        console.error('Failed to upload property file:', r.reason)
+        errors.push(uploadFailureMessage(file, r.reason))
+      }
+    })
+    if (added.length) {
+      const newImages = [...propertyImages.value, ...added]
+      propertyImages.value = newImages
+      try {
+        await updatePropertyImages(passportId, newImages)
+      } catch (err) {
+        console.error('Failed to save property images:', err)
+        errors.push("Your files uploaded but we couldn't save them to your property. Please try again.")
+      }
+    }
   } finally {
+    propertyUploadErrors.value = errors
     uploadingImages.value = false
-    event.target.value = ''
   }
 }
 
-// On thumbnail load failure, replace the broken <img> with an inline
-// "Image unavailable" state so users see something meaningful instead
-// of the browser's grey question-mark placeholder.
-function onPropertyPhotoError(event, _index) {
-  const el = event?.target
-  if (!(el instanceof HTMLImageElement)) return
-  // Prevent an error loop if the fallback data-uri itself somehow fails.
-  el.onerror = null
-  const svg = encodeURIComponent(
-    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'>
-      <rect width='120' height='120' fill='#f4f5f7'/>
-      <g fill='none' stroke='#8f9094' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>
-        <rect x='24' y='30' width='72' height='54' rx='6'/>
-        <circle cx='44' cy='50' r='6'/>
-        <path d='M28 78l22-22 18 18 12-12 14 14'/>
-      </g>
-      <text x='60' y='104' text-anchor='middle' font-family='sans-serif' font-size='10' fill='#8f9094'>Image unavailable</text>
-    </svg>`,
-  )
-  el.src = `data:image/svg+xml;utf8,${svg}`
+function uploadFailureMessage(file, err) {
+  const status = err?.statusCode ?? err?.status ?? err?.response?.status
+  const raw = err?.data?.message ?? err?.data?.error
+  const serverMsg = Array.isArray(raw) ? raw.join(', ') : raw
+  if (status === 413) {
+    return `"${file.name}" is too large to upload. The limit is ${UPLOAD_MAX_MB} MB per file.`
+  }
+  if (status === 401) {
+    return `"${file.name}" couldn't be uploaded because your session expired. Please refresh the page and try again.`
+  }
+  if (status === 403) {
+    return `"${file.name}" couldn't be uploaded: you don't have permission to add files to this property.`
+  }
+  if (status === 502 || status === 503 || status === 504) {
+    return `"${file.name}" couldn't be uploaded because our server didn't respond. Please try again in a moment (error ${status}).`
+  }
+  if (status) {
+    return `"${file.name}" couldn't be uploaded${serverMsg ? `: ${serverMsg}` : ''} (error ${status}).`
+  }
+  return `"${file.name}" couldn't be uploaded. Please check your connection and try again.`
 }
 
 async function removePropertyImage(index) {
@@ -706,6 +776,12 @@ async function removePropertyImage(index) {
   } catch (err) {
     console.error('Failed to update property images:', err)
   }
+}
+// A thumbnail that won't render (a PDF stored without a .pdf extension, or
+// a format the browser can't preview) becomes a file tile with an "Open"
+// link instead of a dead "Image unavailable" picture.
+function onPropertyPhotoError(url) {
+  markPropertyFileTile(url)
 }
 // ──────────────────────────────────────────────────────────────────────────
 
@@ -2229,6 +2305,69 @@ const handleContinue = () => {
 
 .hidden-file-input {
   display: none;
+}
+.property-photos-hint {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6b7c78;
+  margin: -8px 0 14px;
+}
+.property-photos-errors {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  background: #fdf1f1;
+  border: 1px solid #f3c9c9;
+  border-radius: 10px;
+  font-size: 0.78125rem;
+  line-height: 1.5;
+  color: #b42318;
+}
+.property-photos-errors li + li {
+  margin-top: 4px;
+}
+.property-file-tile {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #ececf2;
+  border-radius: 10px;
+  color: #1a2e2b;
+  text-decoration: none;
+  text-align: center;
+}
+.property-file-tile:hover {
+  border-color: #00a19a;
+}
+.property-file-icon {
+  width: 34%;
+  max-width: 48px;
+  color: #00a19a;
+}
+.property-file-kind {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #00a19a;
+}
+.property-file-name {
+  max-width: 100%;
+  font-size: 0.75rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.property-file-open {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #00a19a;
 }
 /* ─────────────────────────────────────────────────────────────────────────── */
 </style>
