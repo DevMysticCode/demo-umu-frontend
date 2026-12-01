@@ -133,6 +133,19 @@ export const useVault = () => {
     return $fetch(`${base}/documents`, { method: 'POST', headers: getHeaders(), body: form })
   }
 
+  // Client report, 2026-12-01: the Vault's document-detail page had no way
+  // to delete or replace a file at all, only metadata (visibility, sharing,
+  // history). Both already existed on the backend (delete) or were added
+  // alongside this fix (replace) - these were just never wired up here.
+  const deleteDocument = (documentId: string) =>
+    $fetch(`${base}/documents/${documentId}`, { method: 'DELETE', headers: getHeaders() })
+
+  const replaceDocument = (documentId: string, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return $fetch(`${base}/documents/${documentId}/file`, { method: 'POST', headers: getHeaders(), body: form })
+  }
+
   return {
     getOverview,
     getHomeRecords,
@@ -145,5 +158,7 @@ export const useVault = () => {
     addDocumentGrant,
     removeDocumentGrant,
     uploadDocument,
+    deleteDocument,
+    replaceDocument,
   }
 }

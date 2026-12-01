@@ -22,6 +22,23 @@
         </div>
       </div>
 
+      <!-- Client report, 2026-12-01: this page had no way to actually open
+           the file - just metadata tabs. -->
+      <div class="vlt-doc-actions">
+        <a :href="doc.fileUrl" target="_blank" rel="noopener" class="vlt-doc-action">View</a>
+        <button type="button" class="vlt-doc-action" :disabled="downloading" @click="downloadFile">
+          {{ downloading ? 'Downloading…' : 'Download' }}
+        </button>
+        <button type="button" class="vlt-doc-action" :disabled="replacing" @click="replaceInput?.click()">
+          {{ replacing ? 'Replacing…' : 'Replace' }}
+        </button>
+        <button type="button" class="vlt-doc-action vlt-doc-action--danger" :disabled="deleting" @click="confirmDelete">
+          {{ deleting ? 'Deleting…' : 'Delete' }}
+        </button>
+        <input ref="replaceInput" type="file" class="vlt-hidden-input" @change="onReplaceFile" />
+      </div>
+      <div v-if="actionError" class="vlt-action-error">{{ actionError }}</div>
+
       <div class="vlt-dtabs">
         <button v-for="t in tabs" :key="t" type="button" :class="['vlt-dtab', activeTab === t ? 'active' : '']" @click="activeTab = t">{{ t }}</button>
       </div>
@@ -135,13 +152,27 @@ import { usePassportCollaborators } from '~/composables/usePassportCollaborators
 const route = useRoute()
 const router = useRouter()
 const docId = route.params.docId
-const { getDocumentDetail, setDocumentAccess, setDocumentChecked, addDocumentGrant, removeDocumentGrant, updateDocumentMeta } = useVault()
+const {
+  getDocumentDetail,
+  setDocumentAccess,
+  setDocumentChecked,
+  addDocumentGrant,
+  removeDocumentGrant,
+  updateDocumentMeta,
+  deleteDocument,
+  replaceDocument,
+} = useVault()
 const { getCollaborators } = usePassportCollaborators()
 
 const loading = ref(true)
 const doc = ref(null)
 const saving = ref(false)
 const checking = ref(false)
+const downloading = ref(false)
+const replacing = ref(false)
+const deleting = ref(false)
+const actionError = ref('')
+const replaceInput = ref(null)
 
 const provenanceStyle = computed(() => doc.value?.provenanceStatus ? VAULT_PROVENANCE_STYLE[doc.value.provenanceStatus] : null)
 const activeTab = ref('Details')
@@ -231,6 +262,67 @@ async function unlink() {
   }
 }
 
+// Forces a save-as rather than relying on the backend's inline/attachment
+// header, which only forces a download for file types it doesn't trust to
+// render inline (see FilesController.isSafeToRenderInline) - a PDF or image
+// would otherwise just navigate the tab instead of downloading.
+async function downloadFile() {
+  if (!doc.value?.fileUrl) return
+  downloading.value = true
+  actionError.value = ''
+  try {
+    const res = await fetch(doc.value.fileUrl)
+    if (!res.ok) throw new Error('Download failed')
+    const blob = await res.blob()
+    const blobUrl = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = blobUrl
+    a.download = doc.value.title || 'document'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(blobUrl)
+  } catch (e) {
+    console.error('Failed to download document', e)
+    actionError.value = 'Could not download this document. Please try again.'
+  } finally {
+    downloading.value = false
+  }
+}
+
+async function onReplaceFile(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file) return
+  replacing.value = true
+  actionError.value = ''
+  try {
+    const updated = await replaceDocument(docId, file)
+    doc.value.fileUrl = updated.fileUrl
+    doc.value.mimeType = updated.mimeType
+    doc.value.size = updated.size
+  } catch (e2) {
+    console.error('Failed to replace document', e2)
+    actionError.value = e2?.data?.message || 'Could not replace this document. Please try again.'
+  } finally {
+    replacing.value = false
+  }
+}
+
+async function confirmDelete() {
+  if (!window.confirm('Delete this document? This cannot be undone.')) return
+  deleting.value = true
+  actionError.value = ''
+  try {
+    await deleteDocument(docId)
+    router.back()
+  } catch (e) {
+    console.error('Failed to delete document', e)
+    actionError.value = e?.data?.message || 'Could not delete this document. Please try again.'
+    deleting.value = false
+  }
+}
+
 onMounted(async () => {
   try {
     doc.value = await getDocumentDetail(docId)
@@ -267,6 +359,26 @@ onMounted(async () => {
 .vlt-doc-head-meta { font-size: 0.75rem; color: #6b7089; margin-top: 2px; }
 .vlt-provenance-chip { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 3px 9px; border-radius: 999px; font-size: 0.6875rem; font-weight: 700; }
 .vlt-provenance-chip img { width: 13px; height: 13px; object-fit: contain; }
+
+.vlt-doc-actions { display: flex; gap: 8px; margin-bottom: 14px; }
+.vlt-doc-action {
+  flex: 1;
+  text-align: center;
+  padding: 11px 4px;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  color: #00a19a;
+  font-weight: 700;
+  font-size: 0.75rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: block;
+}
+.vlt-doc-action:disabled { opacity: 0.6; cursor: not-allowed; }
+.vlt-doc-action--danger { color: #d93025; }
+.vlt-hidden-input { display: none; }
+.vlt-action-error { color: #d93025; font-size: 0.75rem; margin: -6px 0 14px; }
 
 .vlt-dtabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid #f0f2f5; }
 .vlt-dtab { flex: 1; padding: 10px 0; background: none; border: none; border-bottom: 2px solid transparent; color: #6b7089; font-weight: 700; font-size: 0.8125rem; cursor: pointer; }
