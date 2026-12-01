@@ -64,6 +64,7 @@
             <span class="vlt-category-name">{{ d.title }}</span>
             <span class="vlt-category-count">{{ d.uploadedAt }}</span>
           </span>
+          <span class="vlt-view-label">View</span>
         </a>
       </div>
     </template>
@@ -80,6 +81,7 @@
             <span class="vlt-category-name">{{ d.title }}</span>
             <span class="vlt-category-count">{{ d.uploadedAt }}</span>
           </span>
+          <span class="vlt-view-label">View</span>
         </a>
       </div>
     </template>
@@ -328,6 +330,15 @@ onMounted(async () => {
   height: 20px;
   color: #c1c5d0;
   flex-shrink: 0;
+}
+.vlt-view-label {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #00a19a;
+  padding: 6px 12px;
+  border: 1.5px solid #00a19a;
+  border-radius: 999px;
 }
 
 .vlt-upload-btn {
