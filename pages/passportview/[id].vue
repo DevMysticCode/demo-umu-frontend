@@ -569,16 +569,16 @@
       <template v-else-if="historyDrawerEvent">
         <div class="hist-row"><span>Section</span><b>{{ formatSectionLabel(historyDrawerEvent.sectionId) }}</b></div>
 
-        <template v-if="historyDrawerEvent.eventType === 'COLLABORATOR_SCOPE_CHANGED'">
+        <template v-if="historyDrawerEvent.eventType === 'COLLABORATOR_SCOPE_CHANGED' || historyDrawerEvent.eventType === 'COLLABORATOR_INVITE_SENT'">
           <div v-if="historyDrawerEvent.beforeRef !== undefined" class="hist-record">
             <small>PREVIOUS</small>
-            <div v-for="row in formatScopeRef(historyDrawerEvent.beforeRef)" :key="row.label" class="hist-scope-row">
+            <div v-for="row in formatObjectRef(historyDrawerEvent.eventType, historyDrawerEvent.beforeRef)" :key="row.label" class="hist-scope-row">
               <span>{{ row.label }}</span><b>{{ row.value }}</b>
             </div>
           </div>
           <div class="hist-record">
             <small>NEW</small>
-            <div v-for="row in formatScopeRef(historyDrawerEvent.afterRef)" :key="row.label" class="hist-scope-row">
+            <div v-for="row in formatObjectRef(historyDrawerEvent.eventType, historyDrawerEvent.afterRef)" :key="row.label" class="hist-scope-row">
               <span>{{ row.label }}</span><b>{{ row.value }}</b>
             </div>
           </div>
@@ -1283,6 +1283,7 @@ const EVENT_DISPLAY = {
   ACTION_REOPENED: { title: 'Action reopened', icon: '!', dotClass: 'gold', isAction: true },
   ACTION_ADDRESSED: { title: 'Action marked as addressed', icon: '✓', dotClass: '', isAction: true },
   COLLABORATOR_INVITED: { title: 'Collaborator invited', icon: '👤', dotClass: 'navy' },
+  COLLABORATOR_INVITE_SENT: { title: 'Collaborator invite sent', icon: '👤', dotClass: 'navy' },
   COLLABORATOR_REMOVED: { title: 'Collaborator removed', icon: '👤', dotClass: 'navy' },
   COLLABORATOR_SCOPE_CHANGED: { title: 'Collaborator access changed', icon: '👤', dotClass: 'navy' },
   SHARE_LINK_CREATED: { title: 'Share link created', icon: '🔗', dotClass: 'navy' },
@@ -1360,6 +1361,22 @@ function formatScopeRef(ref) {
     { label: 'Access', value: ref.expiresAt ? `Until ${new Date(ref.expiresAt).toLocaleDateString()}` : 'Until removed' },
   )
   return rows
+}
+
+function formatInviteRef(ref) {
+  if (!ref || typeof ref !== 'object') {
+    return [{ label: 'Value', value: formatRef(ref) }]
+  }
+  return [
+    { label: 'Email', value: ref.email || '—' },
+    { label: 'Role', value: ref.role || 'Not specified' },
+  ]
+}
+
+function formatObjectRef(eventType, ref) {
+  if (eventType === 'COLLABORATOR_SCOPE_CHANGED') return formatScopeRef(ref)
+  if (eventType === 'COLLABORATOR_INVITE_SENT') return formatInviteRef(ref)
+  return []
 }
 
 function formatHistoryTime(iso) {
@@ -3199,6 +3216,8 @@ const onRoleSwitch = (role) => {
 .hist-record strong { color: #231d45; }
 .hist-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid #e4e5ed; font-size: 0.75rem; }
 .hist-row b { color: #231d45; text-align: right; }
+.hist-scope-row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 0.72rem; }
+.hist-scope-row b { color: #231d45; text-align: right; }
 .hist-steps { border: 1px solid #f0e4ca; background: #fffaf0; border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
 .hist-steps small { display: block; color: #87838f; font-weight: 700; margin-bottom: 8px; font-size: 0.6rem; letter-spacing: 0.4px; }
 .hist-steps label { display: flex; gap: 8px; align-items: flex-start; font-size: 0.7rem; margin: 7px 0; color: #5b5869; }
