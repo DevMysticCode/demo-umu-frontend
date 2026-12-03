@@ -1477,10 +1477,15 @@ const currentSample = computed(() => samples[sampleType.value])
   display: flex;
   flex-direction: column;
   color: #fff;
-  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.32),
-    0 4px 8px rgba(0, 0, 0, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  /* The "0 5px 0 var(--edge)" shadow is a zero-blur, solid-colour offset -
+     this IS the card's visible thickness/edge, not a separate element
+     standing in for one. --edge is set per card type below. */
+  box-shadow: 0 5px 0 var(--edge, transparent),
+    0 18px 40px -10px rgba(0, 0, 0, 0.32), 0 4px 8px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 .deck-card.HomeScore {
+  --edge: #005c60;
   background: radial-gradient(
       circle at 88% 24%,
       rgba(255, 255, 255, 0.16),
@@ -1488,7 +1493,9 @@ const currentSample = computed(() => samples[sampleType.value])
     ),
     linear-gradient(135deg, #00aaa4 0%, #00968f 100%);
 }
-.deck-card.passport {
+.deck-card.passport,
+.deck-card.market {
+  --edge: #16132f;
   background: radial-gradient(
       circle at 82% 24%,
       rgba(124, 104, 186, 0.35),
@@ -1497,10 +1504,12 @@ const currentSample = computed(() => samples[sampleType.value])
     linear-gradient(135deg, #211b44 0%, #1a1536 100%);
 }
 .deck-card.aisha {
-  background: #c18a38;
+  --edge: #ac792e;
+  background: linear-gradient(140deg, #f7d986 0%, #d6a548 65%, #a77324 100%);
 }
-.deck-card.market {
-  background: #1a1535;
+.deck-card.explore,
+.deck-card.founding {
+  --edge: #8fcec2;
 }
 .deck-card.founding {
   background: radial-gradient(
@@ -1514,6 +1523,11 @@ const currentSample = computed(() => samples[sampleType.value])
   top: 0;
   transform: none;
   z-index: 6;
+  /* The active card is noticeably thicker than the collapsed tabs behind
+     it - a taller edge offset and deeper ambient shadow, same trick as
+     the base rule above. */
+  box-shadow: 0 7px 0 var(--edge, transparent),
+    0 22px 36px -10px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 .deck-card[data-pos='2'] {
   top: 62px;
@@ -1570,6 +1584,9 @@ const currentSample = computed(() => samples[sampleType.value])
   gap: 7px;
   flex: 1;
   min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dc-peek-label::before {
   content: '';
