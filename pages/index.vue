@@ -1046,12 +1046,12 @@ function bringToFront(id: string) {
   rotateStackTo(id)
 }
 
-// Auto-shuffles the deck through the cards every 1.5s (client request,
-// 2026-12-03 - matches the source prototype's auto-rotating wallet),
+// Auto-shuffles the deck through the cards every 3s (client request,
+// 2026-12-03 - halved from the original 1.5s, which read as too fast),
 // stopping for good the moment the visitor taps any card themselves -
 // same one-way "stop on first interaction" behaviour the prototype used,
 // rather than resuming later and fighting whatever the visitor picked.
-const AUTO_SHUFFLE_MS = 1500
+const AUTO_SHUFFLE_MS = 3000
 let autoShuffleTimer: ReturnType<typeof setInterval> | null = null
 function startAutoShuffle() {
   if (autoShuffleTimer) return

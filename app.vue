@@ -34,12 +34,14 @@
       @done="acknowledgeAchievement"
     />
     <CookieConsentBanner />
+    <VideoSplash />
   </div>
 </template>
 
 <script setup>
 import { Capacitor } from '@capacitor/core'
 import { useRouter } from 'vue-router'
+import VideoSplash from '~/components/ui/VideoSplash.vue'
 import PassportAchievement from '~/components/rewards/PassportAchievement.vue'
 import Toast from '~/components/ui/Toast.vue'
 import { useAppToast } from '~/composables/useCustomToast'
