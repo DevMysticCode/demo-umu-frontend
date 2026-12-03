@@ -61,7 +61,10 @@ const { consent, accept, rejectNonEssential } = useCookieConsent()
 }
 
 .ccb-link {
-  color: #8fe3b8;
+  /* brand-aqua (tailwind.config.ts) - on this dark banner background the
+     light/dark-background contrast caveat on that token doesn't apply
+     (that's about teal text on a LIGHT page background). */
+  color: #00a19a;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -89,7 +92,8 @@ const { consent, accept, rejectNonEssential } = useCookieConsent()
 }
 
 .ccb-btn--primary {
-  background: #2f9e6b;
+  /* brand-aqua (tailwind.config.ts) */
+  background: #00a19a;
   color: #0b140f;
 }
 
