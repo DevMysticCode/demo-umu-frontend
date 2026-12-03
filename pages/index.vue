@@ -1056,6 +1056,16 @@ let autoShuffleTimer: ReturnType<typeof setInterval> | null = null
 function startAutoShuffle() {
   if (autoShuffleTimer) return
   autoShuffleTimer = setInterval(() => {
+    // The onboarding tour measures its target card's on-screen position
+    // once per step (TourCoach.vue's `measure()`) and dims everything
+    // else around that one fixed rect. If autoplay rotates the deck
+    // while the tour is up, the card moves but the tour's cached rect
+    // doesn't - the dim overlay keeps covering wherever the card USED
+    // to be, which can end up looking like a huge dark box swallowing
+    // unrelated UI (e.g. the cookie banner) rather than a a small
+    // spotlight (client report, 2026-12-03). Simplest fix: autoplay
+    // stands down entirely while the tour owns the deck.
+    if (landingTour.active.value) return
     const idx = CANONICAL_IDS.indexOf(stack.value[0])
     const next = CANONICAL_IDS[(idx + 1) % CANONICAL_IDS.length]
     rotateStackTo(next)
