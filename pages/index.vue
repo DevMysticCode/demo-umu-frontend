@@ -334,16 +334,6 @@
         </div>
       </div>
 
-      <div class="deck-dots">
-        <span
-          v-for="card in cards"
-          :key="card.id"
-          class="deck-dot"
-          :class="{ active: stack[0] === card.id }"
-          @click="bringToFront(card.id)"
-        />
-      </div>
-
     </div>
 
     <!-- ══════════════════════ MARKET ══════════════════════ -->
@@ -1048,12 +1038,39 @@ function rotateStackTo(id: string) {
   stack.value = [...CANONICAL_IDS.slice(idx), ...CANONICAL_IDS.slice(0, idx)]
 }
 function bringToFront(id: string) {
+  stopAutoShuffle()
   if (stack.value[0] === id) {
     onCardCta(id)
     return
   }
   rotateStackTo(id)
 }
+
+// Auto-shuffles the deck through the cards every 1.5s (client request,
+// 2026-12-03 - matches the source prototype's auto-rotating wallet),
+// stopping for good the moment the visitor taps any card themselves -
+// same one-way "stop on first interaction" behaviour the prototype used,
+// rather than resuming later and fighting whatever the visitor picked.
+const AUTO_SHUFFLE_MS = 1500
+let autoShuffleTimer: ReturnType<typeof setInterval> | null = null
+function startAutoShuffle() {
+  if (autoShuffleTimer) return
+  autoShuffleTimer = setInterval(() => {
+    const idx = CANONICAL_IDS.indexOf(stack.value[0])
+    const next = CANONICAL_IDS[(idx + 1) % CANONICAL_IDS.length]
+    rotateStackTo(next)
+  }, AUTO_SHUFFLE_MS)
+}
+function stopAutoShuffle() {
+  if (autoShuffleTimer) {
+    clearInterval(autoShuffleTimer)
+    autoShuffleTimer = null
+  }
+}
+onMounted(() => {
+  if (screen.value === 'landing') startAutoShuffle()
+})
+onUnmounted(stopAutoShuffle)
 function onCardCta(id: string) {
   if (id === 'explore') navigateTo('/discover')
   else if (id === 'HomeScore') navigateTo('/homescore')
@@ -1458,7 +1475,7 @@ const currentSample = computed(() => samples[sampleType.value])
 
 /* Deck */
 .deck-wrap {
-  margin: 22px 22px 0;
+  margin: 22px 22px 28px;
   position: relative;
   height: 670px;
 }
@@ -2133,26 +2150,6 @@ const currentSample = computed(() => samples[sampleType.value])
 .deck-card.founding .dc-cta svg {
   width: 18px;
   height: 18px;
-}
-
-.deck-dots {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  margin: 18px 22px 0;
-}
-.deck-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #ececef;
-  transition: all 0.3s;
-  cursor: pointer;
-}
-.deck-dot.active {
-  width: 22px;
-  border-radius: 100px;
-  background: #00a19a;
 }
 
 /* Sub-screen back bar */
