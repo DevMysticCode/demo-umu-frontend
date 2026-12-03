@@ -12,7 +12,7 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "patch-package && nuxt prepare",
-    "mobile:assets": "capacitor-assets generate --assetPath resources --iconBackgroundColor '#231D45' --splashBackgroundColor '#FFFFFF'",
+    "mobile:assets": "capacitor-assets generate --assetPath resources --iconBackgroundColor '#231D45' --iconBackgroundColorDark '#231D45' --splashBackgroundColor '#FFFFFF' --splashBackgroundColorDark '#FFFFFF'",
     "mobile:sync": "npm run generate && cap sync",
     "mobile:sync:ios": "npm run generate && cap sync ios",
     "mobile:sync:android": "npm run generate && cap sync android",
