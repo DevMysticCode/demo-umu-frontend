@@ -256,7 +256,22 @@
                   You can invite them to join - they'll be added as a
                   collaborator automatically as soon as they sign up.
                 </p>
-                <button type="button" class="ac-invite-btn" @click="addCheckedInvite">
+                <label class="ac-field">
+                  <span class="ac-field-label">Their name</span>
+                  <input
+                    v-model="inviteNameInput"
+                    type="text"
+                    class="ac-select"
+                    placeholder="So we can greet them by name in the invite"
+                    @keydown.enter.prevent="addCheckedInvite"
+                  />
+                </label>
+                <button
+                  type="button"
+                  class="ac-invite-btn"
+                  :disabled="!inviteNameInput.trim()"
+                  @click="addCheckedInvite"
+                >
                   Invite {{ checkResult.email }}
                 </button>
               </div>
@@ -267,7 +282,7 @@
             <div class="ac-selected-label">To add ({{ selected.length }})</div>
             <div class="ac-chips">
               <div v-for="s in selected" :key="s.email" class="ac-chip">
-                <span class="ac-chip-name">{{ s.email }}</span>
+                <span class="ac-chip-name">{{ s.name ? `${s.name} (${s.email})` : s.email }}</span>
                 <span v-if="s.mode === 'invite'" class="ac-chip-tag">Invite</span>
                 <button type="button" class="ac-chip-x" aria-label="Remove" @click="removeSelected(s.email)">×</button>
               </div>
@@ -280,7 +295,7 @@
           <div class="ac-review-block">
             <div class="ac-review-label">Collaborators</div>
             <div v-for="s in selected" :key="s.email" class="ac-review-row">
-              <span>{{ s.email }}</span>
+              <span>{{ s.name ? `${s.name} (${s.email})` : s.email }}</span>
               <b>{{ s.mode === 'invite' ? 'Invite' : 'Add' }}</b>
             </div>
           </div>
@@ -564,7 +579,8 @@ const checking = ref(false)
 const checkResult = ref(null) // { status, email } | null
 let checkTimer = null
 
-const selected = ref([]) // { email, mode: 'add' | 'invite' }[]
+const selected = ref([]) // { email, mode: 'add' | 'invite', name? }[]
+const inviteNameInput = ref('')
 const collaborators = ref([])
 
 const isLoading = ref(false)
@@ -585,6 +601,7 @@ function alreadyAdded(email) {
 
 function resetFields() {
   emailInput.value = ''
+  inviteNameInput.value = ''
   checkResult.value = null
   selected.value = []
   batchRole.value = ''
@@ -616,6 +633,7 @@ function onEmailInput() {
   clearTimeout(checkTimer)
   error.value = ''
   checkResult.value = null
+  inviteNameInput.value = ''
   const value = emailInput.value.trim()
   if (!isLikelyEmail(value)) {
     checking.value = false
@@ -652,13 +670,16 @@ function addCheckedEmail() {
 
 function addCheckedInvite() {
   if (!checkResult.value || checkResult.value.status !== 'not-found') return
+  const name = inviteNameInput.value.trim()
+  if (!name) return
   const email = checkResult.value.email
   if (alreadyAdded(email)) {
     error.value = 'That email is already in your list.'
     return
   }
-  selected.value = [...selected.value, { email, mode: 'invite' }]
+  selected.value = [...selected.value, { email, mode: 'invite', name }]
   emailInput.value = ''
+  inviteNameInput.value = ''
   checkResult.value = null
 }
 
@@ -722,7 +743,7 @@ async function submitAdds() {
     for (const s of selected.value) {
       try {
         if (s.mode === 'invite') {
-          await inviteCollaborator(props.passportId, s.email, opts)
+          await inviteCollaborator(props.passportId, s.email, { ...opts, inviteeName: s.name })
           invitedEmails.push(s.email)
         } else {
           const response = await addCollaborator(props.passportId, s.email, opts)

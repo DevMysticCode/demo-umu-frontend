@@ -199,6 +199,9 @@ const isCollaboratorInvite = route.query.ref === 'collaborator-invite'
 if (typeof route.query.email === 'string') {
   form.email = route.query.email
 }
+if (typeof route.query.name === 'string') {
+  form.fullName = route.query.name
+}
 
 const selectedAddress = ref<{ id: number; line1: string; line2: string; postcode?: string } | null>(null)
 

@@ -10,6 +10,10 @@ export type CollaboratorPermission = 'view' | 'view_add' | 'view_add_update_own'
 export type CollaboratorAccessDuration = 'until_removed' | 'until_completion' | 'specific_date'
 
 export interface CollaboratorOpts {
+  // Only meaningful for inviteCollaborator - the invitee has no UMU account
+  // yet, so this is the only name we have for them until they sign up; lets
+  // the invite email greet them by name instead of a bare "Hi,".
+  inviteeName?: string
   role?: string
   sectionKeys?: string[] | null
   // Drill-down from sectionKeys ("Section details" step): { [sectionKey]:
