@@ -1742,7 +1742,11 @@ const onRoleSwitch = (role) => {
 }
 
 .passport-content {
-  padding: 16px 20px 80px !important;
+  /* BottomNav is `position: fixed` and adds its own
+     `env(safe-area-inset-bottom)` on top of its ~62px row height, so a
+     flat 80px wasn't enough on notched phones and clipped the last
+     section card (Surveys) behind the nav bar. */
+  padding: 16px 20px calc(120px + env(safe-area-inset-bottom)) !important;
 }
 
 .header-top {
