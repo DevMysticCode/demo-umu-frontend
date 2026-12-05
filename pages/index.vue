@@ -1091,7 +1091,7 @@ function onCardCta(id: string) {
   else if (id === 'passport') navigateTo('/dashboard')
   else if (id === 'aisha') screen.value = 'aisha'
   else if (id === 'market') screen.value = 'market'
-  else if (id === 'founding') navigateTo('/onboarding/signup')
+  else if (id === 'founding') navigateTo('/onboarding/join-the-million')
 }
 
 // "See a sample" pill on the Property Passport card — was previously
