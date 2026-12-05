@@ -55,6 +55,13 @@ const props = defineProps<{
   pathway: ResolutionPathway
   currentStepId: string
   stepAnswersCount: number
+  /** Owned by the parent (which makes the actual advance/defer API call) —
+   *  previously this was a local ref set to `true` on click and never reset,
+   *  which permanently disabled every button (including "I'll do this
+   *  later", with no disabled styling to even hint why) the moment any
+   *  option was first clicked — the parent-owned flag below always clears
+   *  once that specific request settles, success OR failure. */
+  busy?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -76,7 +83,7 @@ const stepNeedsUpload = computed(() => step.value.options.some((o) => o.requires
 const evidenceFiles = ref<string[]>([])
 const uploading = ref(false)
 const uploadError = ref('')
-const busy = ref(false)
+const busy = computed(() => props.busy ?? false)
 
 async function onFilesSelected(e: Event) {
   const input = e.target as HTMLInputElement
@@ -98,7 +105,6 @@ async function onFilesSelected(e: Event) {
 function choose(option: PathwayStepOption) {
   if (busy.value) return
   if (option.requiresUpload && evidenceFiles.value.length === 0) return
-  busy.value = true
   emit('answer', { stepId: step.value.id, answerLabel: option.label, evidenceFileUrls: evidenceFiles.value })
 }
 </script>
@@ -224,5 +230,9 @@ function choose(option: PathwayStepOption) {
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
+}
+.pw-defer-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 </style>

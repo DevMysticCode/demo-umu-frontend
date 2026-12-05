@@ -324,10 +324,12 @@
                  pathway content yet, so this stays empty for now. -->
             <PathwayStepCard
               v-if="activePathway && activePathway.journey.status === 'IN_PROGRESS'"
+              :key="`${activePathway.journey.id}:${activePathway.journey.currentStepId}`"
               :passport-id="String(route.query.propertyId || '')"
               :pathway="activePathway.pathway"
               :current-step-id="activePathway.journey.currentStepId"
               :step-answers-count="activePathway.journey.stepAnswers.length"
+              :busy="pathwayActionBusy"
               @answer="onPathwayAnswer"
               @defer="onPathwayDefer"
             />
@@ -468,9 +470,17 @@ function isGuidanceWorthShowing(guidance) {
   return panel.style === 'yellow' || !!panel.owner_actions?.length || !!panel.possible_outcomes?.length
 }
 
+// Owned here (not in PathwayStepCard) so it reliably clears once THIS
+// specific request settles, success or failure — see PathwayStepCard's
+// `busy` prop comment for the bug this replaced (a local ref that was set
+// on click and never reset, permanently disabling every button, including
+// "I'll do this later", after the first option was ever chosen).
+const pathwayActionBusy = ref(false)
+
 async function onPathwayAnswer(payload) {
   if (!activePathway.value) return
   const passportId = String(route.query.propertyId || '')
+  pathwayActionBusy.value = true
   try {
     const journey = await advanceJourney(
       passportId,
@@ -482,17 +492,21 @@ async function onPathwayAnswer(payload) {
     activePathway.value = { pathway: activePathway.value.pathway, journey }
   } catch (err) {
     console.error('Failed to advance pathway:', err)
+  } finally {
+    pathwayActionBusy.value = false
   }
 }
 
 async function onPathwayDefer() {
   if (!activePathway.value) return
   const passportId = String(route.query.propertyId || '')
+  pathwayActionBusy.value = true
   try {
     await deferJourney(passportId, activePathway.value.journey.id)
   } catch (err) {
     console.error('Failed to defer pathway:', err)
   } finally {
+    pathwayActionBusy.value = false
     await continueAfterPathway()
   }
 }
