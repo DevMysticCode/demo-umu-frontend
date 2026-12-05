@@ -22,9 +22,11 @@
         loading="lazy"
       />
       <h1 class="cl-h2 cl-center">Which property are you claiming?</h1>
-      <p class="cl-body cl-center cl-mb-lg">
-        Enter your postcode and select your address. We'll verify ownership via
-        HM Land Registry.
+      <p class="cl-body cl-center" style="margin-bottom: 4px">
+        Select your property to claim your lifetime Property Passport and become a Founding Homeowner.
+      </p>
+      <p class="cl-body cl-center cl-mb-lg" style="font-weight: 600">
+        £29.99 - One payment. Lifetime access.
       </p>
 
       <div class="cl-field-wrap">
@@ -206,8 +208,9 @@
           <img src="/op-icons/claim/padlock.png" alt="" loading="lazy" />
         </div>
         <div class="cl-lock-note-body">
-          Next we'll verify <strong>your identity</strong> to confirm you're the
-          registered owner. Takes about 2 minutes.
+          To protect your property information, we'll securely verify
+          <strong>your identity</strong> and check your ownership against
+          HM Land Registry.
         </div>
       </div>
 
@@ -984,28 +987,30 @@
           loading="lazy"
         />
         <div>
-          <div class="cl-owned-t">Before we verify your ownership</div>
-          <div class="cl-owned-s">{{ claimPriceReason }}</div>
+          <div class="cl-owned-t">Claim your Property Passport</div>
+          <div class="cl-owned-s">You're one step closer to owning your home's story.</div>
         </div>
       </div>
 
       <div class="cl-card cl-mb-sm">
         <div class="cl-section-heading cl-mb-sm">What the {{ claimPriceDisplay }} covers</div>
         <p class="cl-body" style="margin: 0">
-          {{ claimPriceExplainer }}
+          {{ claimPriceReason }}
         </p>
       </div>
 
       <div class="cl-card cl-mb-sm">
         <div class="cl-lrf-rows">
           <div class="cl-lrf-row">
-            <span class="cl-lrf-l cl-lrf-l--bold">One-off verification fee</span>
+            <span class="cl-lrf-l cl-lrf-l--bold">Your lifetime Property Passport</span>
             <span class="cl-lrf-v">{{ claimPriceDisplay }}</span>
           </div>
         </div>
         <p class="cl-fee-reassurance">
-          No ongoing UMU fees for your Property Passport. We only pass on
-          third-party costs where they apply.
+          {{ claimPriceExplainer }}
+        </p>
+        <p class="cl-fee-reassurance">
+          You can claim your Property Passport as a registered owner and invite your co-owner to join you later.
         </p>
       </div>
 
@@ -2106,7 +2111,12 @@ function finishAndNavigate(passportId: string) {
   }
 }
 
-// ── Owner-claim payment (KYC+HMLR £35.99, or HMLR-only £15.99) ──
+// ── Owner-claim payment: Founding Homeowner Property Passport, £29.99
+// one-off, lifetime access, identity + ownership verification included
+// (client pricing update, 2026-12-05 - replaces the old three-tier
+// KYC/HMLR split; the backend always returns FOUNDING_HOMEOWNER_PASSPORT_
+// AMOUNT_PENCE now, but claimPriceDisplay still reads it from the response
+// rather than hardcoding it, so this stays correct if that ever changes). ──
 const claimPassportId = ref<string | null>(null)
 const claimClientSecret = ref<string | null>(null)
 const claimAmountPence = ref<number | null>(null)
@@ -2121,48 +2131,14 @@ const claimPriceDisplay = computed(() =>
     ? `£${(claimAmountPence.value / 100).toFixed(2)}`
     : '',
 )
-// The backend picks the tier — infer which one just from the amount (the
-// three tiers are all distinct: £7.00 HMLR-only, £12.99 KYC-only, £19.99
-// both) so the copy explains what's being charged without duplicating the
-// pricing logic.
-const claimPriceTier = computed(() => {
-  const amount = claimAmountPence.value
-  if (amount == null) return ''
-  if (amount <= 700) return 'hmlr'
-  if (amount <= 1299) return 'kyc'
-  return 'both'
-})
 
-// The explanatory sentence under "Before we verify your ownership" (client
-// reference design, 2026-10-06).
-const claimPriceReason = computed(() => {
-  switch (claimPriceTier.value) {
-    case 'kyc':
-      return 'We need to confirm your identity before we can issue your Property Passport.'
-    case 'hmlr':
-      return 'We need to check ownership against HM Land Registry before we can issue your Property Passport.'
-    case 'both':
-      return 'We need to confirm your identity and check ownership against HM Land Registry before we can issue your Property Passport.'
-    default:
-      return ''
-  }
-})
+const claimPriceReason =
+  "We'll securely verify your identity and check your ownership against HM Land Registry before we can issue your Property Passport."
 
-// The spelled-out explanation shown under "What this fee covers" - matches
-// the client's reference copy pattern ("This one-off fee covers...") for
-// all three tiers, 2026-10-06.
-const claimPriceExplainer = computed(() => {
-  switch (claimPriceTier.value) {
-    case 'kyc':
-      return "Your HM Land Registry ownership check for this property is already on file from an earlier attempt. This one-off fee covers your remaining check: identity verification (KYC). Once paid, we'll run it next."
-    case 'hmlr':
-      return "Your identity has already been verified. This one-off fee covers your remaining check: an HM Land Registry ownership check for this property. Once paid, we'll run it next."
-    case 'both':
-      return "This one-off fee covers two third-party checks: identity verification (KYC) and an HM Land Registry ownership check for this property. Once paid, we'll run both checks next."
-    default:
-      return ''
-  }
-})
+const claimPriceExplainer = computed(
+  () =>
+    `This one-off payment covers lifetime access to your Property Passport, including identity verification and an HM Land Registry ownership check for this property - no ongoing subscription.`,
+)
 
 async function openPaymentStep(passportId: string) {
   paymentError.value = ''
