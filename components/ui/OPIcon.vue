@@ -108,6 +108,10 @@ const iconMap: Record<string, string> = {
   leasehold: '/op-icons/passportview/leasehold.svg',
   titleDeedsAndPlan: '/op-icons/passportview/titleDeedsAndPlan.png',
   searches: '/op-icons/passportview/searches.png',
+  // Generate via scripts/generate-icons.py (surveys entry) once an
+  // OPENAI_API_KEY is available; falls back to /op-icons/default.svg
+  // until public/op-icons/passportview/surveys.png exists.
+  surveys: '/op-icons/passportview/surveys.png',
   info: '/op-icons/passportview/steps/info.svg',
   playIcon: '/op-icons/passportview/steps/play-icon.svg',
   rewardBox: '/op-icons/passportview/steps/rewardBox.svg',

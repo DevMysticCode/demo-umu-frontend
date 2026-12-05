@@ -48,7 +48,7 @@
         ref="fileInput"
         type="file"
         multiple
-        accept="image/*,.pdf"
+        accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.pdf,application/pdf"
         @change="handleFileSelect"
         style="display: none"
       />
@@ -65,7 +65,8 @@
           class="file-item"
         >
           <span class="file-icon">📄</span>
-          <span class="file-name">{{ file.name }}</span>
+          <button v-if="file.url" type="button" class="file-name file-name-btn" @click="viewFile(file)">{{ file.name }}</button>
+          <span v-else class="file-name">{{ file.name }}</span>
           <button class="remove-btn" @click="removeFile(index)">✕</button>
         </div>
       </div>
@@ -194,7 +195,7 @@
           ref="fileInput"
           type="file"
           multiple
-          accept="image/*,.pdf"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.pdf,application/pdf"
           @change="handleFileSelect"
           style="display: none"
         />
@@ -213,12 +214,15 @@
             class="file-item"
           >
             <span class="file-icon">📄</span>
-            <span class="file-name">{{ file.name }}</span>
+            <button v-if="file.url" type="button" class="file-name file-name-btn" @click="viewFile(file)">{{ file.name }}</button>
+            <span v-else class="file-name">{{ file.name }}</span>
             <button class="remove-btn" @click="removeFile(index)">✕</button>
           </div>
         </div>
       </div>
     </template>
+
+    <FileViewer v-model:open="viewerOpen" :url="viewerFile?.url" :name="viewerFile?.name" :mime-type="viewerFile?.type" />
   </div>
 </template>
 
@@ -344,6 +348,8 @@ const triggerFileUpload = () => {
 }
 
 const uploadError = ref('')
+const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf']
+const MAX_FILE_MB = 20
 
 const handleFileSelect = async (event) => {
   const files = Array.from(event.target.files || [])
@@ -366,8 +372,20 @@ const handleFileSelect = async (event) => {
   uploading.value = true
   uploadError.value = ''
   const results = []
-  let failures = 0
+  const errors = []
   for (const file of files) {
+    // Mirrors the backend's DOCUMENT_MIME_TYPES allow-list
+    // (src/common/storage.ts) and its 20MB passport-docs bucket limit —
+    // checked here so a wrong pick fails instantly with a clear reason
+    // instead of round-tripping to the server first.
+    if (!ACCEPTED_TYPES.includes(file.type)) {
+      errors.push(`${file.name}: unsupported file type. Accepted formats: PDF, JPG, PNG, WEBP, HEIC, HEIF.`)
+      continue
+    }
+    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+      errors.push(`${file.name}: too large (max ${MAX_FILE_MB}MB).`)
+      continue
+    }
     try {
       const formData = new FormData()
       formData.append('file', file)
@@ -377,17 +395,12 @@ const handleFileSelect = async (event) => {
         body: formData,
       })
       results.push({ name: res.name || file.name, url: res.url, size: file.size, type: file.type })
-    } catch {
-      failures += 1
+    } catch (err) {
+      errors.push(`${file.name}: ${err?.data?.message || 'upload failed, please try again.'}`)
     }
   }
   uploading.value = false
-  if (failures > 0) {
-    uploadError.value =
-      failures === files.length
-        ? 'Upload failed. Please try again.'
-        : `${failures} file(s) failed to upload. Please try again.`
-  }
+  if (errors.length) uploadError.value = errors.join(' ')
 
   if (results.length) {
     uploadedFiles.value = [...(uploadedFiles.value || []), ...results]
@@ -398,6 +411,13 @@ const handleFileSelect = async (event) => {
 const removeFile = (index) => {
   uploadedFiles.value = uploadedFiles.value.filter((_, i) => i !== index)
   emitUpdate()
+}
+
+const viewerOpen = ref(false)
+const viewerFile = ref(null)
+const viewFile = (file) => {
+  viewerFile.value = file
+  viewerOpen.value = true
 }
 
 const hasPending = computed(() => uploadedFiles.value.length === 0)
@@ -695,6 +715,14 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.file-name-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
 }
 
 .remove-btn {

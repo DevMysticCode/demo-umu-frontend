@@ -58,14 +58,14 @@
       <div v-if="recordsLoading" class="vlt-empty">Loading…</div>
       <div v-else-if="homeRecords.length === 0" class="vlt-empty">No home records yet. These appear once you upload a file while answering a question.</div>
       <div v-else class="vlt-shared-list">
-        <a v-for="d in homeRecords" :key="d.id" :href="d.fileUrl" target="_blank" rel="noopener" class="vlt-shared-row">
+        <button v-for="d in homeRecords" :key="d.id" type="button" class="vlt-shared-row" @click="openViewer(d)">
           <span class="vlt-category-icon vlt-category-icon--manuals"><img src="/op-icons/misc/pdf.png" alt="" loading="lazy" /></span>
           <span class="vlt-category-body">
             <span class="vlt-category-name">{{ d.title }}</span>
             <span class="vlt-category-count">{{ d.uploadedAt }}</span>
           </span>
           <span class="vlt-view-label">View</span>
-        </a>
+        </button>
       </div>
     </template>
 
@@ -75,16 +75,18 @@
       <div v-if="sharedLoading" class="vlt-empty">Loading…</div>
       <div v-else-if="sharedDocs.length === 0" class="vlt-empty">Nothing has been shared with you yet.</div>
       <div v-else class="vlt-shared-list">
-        <a v-for="d in sharedDocs" :key="d.id" :href="d.fileUrl" target="_blank" rel="noopener" class="vlt-shared-row">
+        <button v-for="d in sharedDocs" :key="d.id" type="button" class="vlt-shared-row" @click="openViewer(d)">
           <span class="vlt-category-icon vlt-category-icon--manuals"><img src="/op-icons/misc/pdf.png" alt="" loading="lazy" /></span>
           <span class="vlt-category-body">
             <span class="vlt-category-name">{{ d.title }}</span>
             <span class="vlt-category-count">{{ d.uploadedAt }}</span>
           </span>
           <span class="vlt-view-label">View</span>
-        </a>
+        </button>
       </div>
     </template>
+
+    <FileViewer v-model:open="viewerOpen" :url="viewerDoc?.fileUrl" :name="viewerDoc?.title" :mime-type="viewerDoc?.mimeType" />
 
     <button v-if="scope === 'property' || scope === 'private'" type="button" class="vlt-upload-btn" @click="router.push(`/vault/${passportId}/add?scope=${scope}`)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg>
@@ -115,6 +117,13 @@ const sharedLoading = ref(false)
 
 const homeRecords = ref([])
 const recordsLoading = ref(false)
+
+const viewerOpen = ref(false)
+const viewerDoc = ref(null)
+function openViewer(d) {
+  viewerDoc.value = d
+  viewerOpen.value = true
+}
 
 const categoriesForScope = computed(() => {
   const data = scope.value === 'property' ? overview.value?.propertyDocuments : overview.value?.privateDocuments
@@ -289,6 +298,10 @@ onMounted(async () => {
   border-radius: 14px;
   text-decoration: none;
   cursor: pointer;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  color: inherit;
 }
 .vlt-category-icon {
   width: 44px;

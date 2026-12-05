@@ -54,6 +54,17 @@ ICONS = [
             f"hatchback or sedan silhouette, clearly a car), {STYLE}"
         ),
     },
+    {
+        # New "Surveys" passport section (SectionTemplate.icon: 'surveys'),
+        # mapped in components/ui/OPIcon.vue's iconMap.
+        "path": "passportview/surveys.png",
+        "prompt": (
+            f"A surveyor's clipboard with a checklist and a small house "
+            f"magnified by a magnifying glass resting on top of it, "
+            f"clearly conveying a professional building/home survey, "
+            f"{STYLE}"
+        ),
+    },
 ]
 
 

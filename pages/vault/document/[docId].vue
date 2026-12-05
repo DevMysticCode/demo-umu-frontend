@@ -23,9 +23,11 @@
       </div>
 
       <!-- Client report, 2026-12-01: this page had no way to actually open
-           the file - just metadata tabs. -->
+           the file - just metadata tabs. Opened in-app since (client
+           follow-up, 2026-12-05: "View" sent users out to the system
+           browser instead of staying in the app). -->
       <div class="vlt-doc-actions">
-        <a :href="doc.fileUrl" target="_blank" rel="noopener" class="vlt-doc-action">View</a>
+        <button type="button" class="vlt-doc-action" @click="viewerOpen = true">View</button>
         <button type="button" class="vlt-doc-action" :disabled="downloading" @click="downloadFile">
           {{ downloading ? 'Downloading…' : 'Download' }}
         </button>
@@ -38,6 +40,12 @@
         <input ref="replaceInput" type="file" class="vlt-hidden-input" @change="onReplaceFile" />
       </div>
       <div v-if="actionError" class="vlt-action-error">{{ actionError }}</div>
+      <FileViewer
+        v-model:open="viewerOpen"
+        :url="doc.fileUrl"
+        :name="doc.title"
+        :mime-type="doc.mimeType"
+      />
 
       <div class="vlt-dtabs">
         <button v-for="t in tabs" :key="t" type="button" :class="['vlt-dtab', activeTab === t ? 'active' : '']" @click="activeTab = t">{{ t }}</button>
@@ -171,6 +179,7 @@ const checking = ref(false)
 const downloading = ref(false)
 const replacing = ref(false)
 const deleting = ref(false)
+const viewerOpen = ref(false)
 const actionError = ref('')
 const replaceInput = ref(null)
 

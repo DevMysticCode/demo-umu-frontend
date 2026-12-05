@@ -18,7 +18,7 @@
         </button>
       </div>
 
-      <input ref="fileInput" type="file" multiple accept="image/*,.pdf" @change="handleFileSelect" style="display: none" />
+      <input ref="fileInput" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.pdf,application/pdf" @change="handleFileSelect" style="display: none" />
 
       <CameraScanModal :open="showScanner" @close="showScanner = false" @capture="onCameraCapture" />
 
@@ -28,14 +28,18 @@
         <h4 class="files-title">Uploaded Files ({{ uploadedFiles.length }})</h4>
         <div v-for="(file, index) in uploadedFiles" :key="index" class="file-item">
           <span class="file-icon">📄</span>
-          <div class="file-meta">
+          <button v-if="file.url" type="button" class="file-meta file-meta-btn" @click="viewFile(file)">
             <span class="file-name">{{ file.name }}</span>
-            <span v-if="file.url" class="file-ready">✓ Ready</span>
+            <span class="file-ready">✓ Ready - tap to view</span>
+          </button>
+          <div v-else class="file-meta">
+            <span class="file-name">{{ file.name }}</span>
           </div>
           <button class="remove-btn" @click="removeFile(index)">✕</button>
         </div>
       </div>
     </div>
+    <FileViewer v-model:open="viewerOpen" :url="viewerFile?.url" :name="viewerFile?.name" :mime-type="viewerFile?.type" />
   </div>
 </template>
 
@@ -62,6 +66,13 @@ const triggerFileUpload = () => {
   fileInput.value?.click()
 }
 
+// Mirrors the backend's DOCUMENT_MIME_TYPES allow-list (src/common/storage.ts)
+// and its 20MB passport-docs bucket limit — checked client-side so a wrong
+// pick fails instantly with a clear reason, instead of silently round-
+// tripping to the server first.
+const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf']
+const MAX_FILE_MB = 20
+
 const handleFileSelect = async (event) => {
   const files = Array.from(event.target.files || [])
   event.target.value = ''
@@ -73,8 +84,17 @@ const handleFileSelect = async (event) => {
   const questionId = props.question?.id
   const token = typeof window !== 'undefined' ? getToken() : null
   const results = []
+  const errors = []
 
   for (const file of files) {
+    if (!ACCEPTED_TYPES.includes(file.type)) {
+      errors.push(`${file.name}: unsupported file type. Accepted formats: PDF, JPG, PNG, WEBP, HEIC, HEIF.`)
+      continue
+    }
+    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+      errors.push(`${file.name}: too large (max ${MAX_FILE_MB}MB).`)
+      continue
+    }
     try {
       const formData = new FormData()
       formData.append('file', file)
@@ -84,19 +104,30 @@ const handleFileSelect = async (event) => {
         body: formData,
       })
       results.push({ name: res.name || file.name, url: res.url, size: file.size, type: file.type })
-    } catch {
-      // Fall back to metadata-only if upload fails
-      results.push({ name: file.name, size: file.size, type: file.type, url: '' })
+    } catch (err) {
+      // Previously this silently pushed a fake "uploaded" entry with no
+      // url on any failure (wrong type, too large, network error) — the
+      // file looked accepted in the list but had nothing behind it. Now
+      // the failure is surfaced and the file is NOT added.
+      errors.push(`${file.name}: ${err?.data?.message || 'upload failed, please try again.'}`)
     }
   }
 
   uploading.value = false
-  emit('update', [...uploadedFiles.value, ...results])
+  if (errors.length) uploadError.value = errors.join(' ')
+  if (results.length) emit('update', [...uploadedFiles.value, ...results])
 }
 
 const removeFile = (index) => {
   const updated = uploadedFiles.value.filter((_, i) => i !== index)
   emit('update', updated)
+}
+
+const viewerOpen = ref(false)
+const viewerFile = ref(null)
+const viewFile = (file) => {
+  viewerFile.value = file
+  viewerOpen.value = true
 }
 
 // Camera scan → funnel through the same upload flow. The captured File
@@ -127,6 +158,7 @@ const onCameraCapture = async (file) => {
 .file-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: white; border-radius: 8px; }
 .file-icon { font-size: 1rem; flex-shrink: 0; }
 .file-meta { flex: 1; min-width: 0; }
+.file-meta-btn { background: none; border: none; padding: 0; text-align: left; display: block; cursor: pointer; }
 .file-name { font-size: 0.8125rem; color: #666; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-ready { font-size: 0.6875rem; color: #00726c; font-weight: 600; }
 .remove-btn { background: none; border: none; color: #999; font-size: 1rem; cursor: pointer; padding: 4px 8px; flex-shrink: 0; }
