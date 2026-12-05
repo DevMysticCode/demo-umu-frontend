@@ -513,6 +513,32 @@ async function continueAfterPathway() {
   if (questionId) await finishAfterSave(questionId)
 }
 
+// Restore an already-open (or already-resolved) pathway when navigating
+// back to a question that has one, e.g. after a reload, Previous/Skip, or
+// simply revisiting the section later — checkPathwayThenFinish() only ever
+// runs right after a fresh save, so without this a journey that was opened
+// earlier becomes invisible the moment you leave the question, even though
+// it's still sitting IN_PROGRESS server-side (client report, 2026-12-05:
+// boundary follow-up questions "those are lost now"). Ported from the
+// website frontends' own fix for the same bug.
+watch(
+  currentQuestion,
+  async (q) => {
+    activePathway.value = null
+    if (!q?.id || !q?.answer) return
+    try {
+      const { journey, pathway } = await getGuidanceAndPathway(q.id, '')
+      // Skip/Previous can move on before this resolves; don't show one
+      // question's pathway under another.
+      if (currentQuestion.value?.id !== q.id) return
+      if (journey && pathway) activePathway.value = { pathway, journey }
+    } catch (err) {
+      console.error('Pathway restore failed (non-blocking):', err)
+    }
+  },
+  { immediate: true },
+)
+
 async function checkPathwayThenFinish(questionId, answerValueForGuidance) {
   try {
     const value =
