@@ -56,7 +56,12 @@ ICONS = [
     },
     {
         # New "Surveys" passport section (SectionTemplate.icon: 'surveys'),
-        # mapped in components/ui/OPIcon.vue's iconMap.
+        # mapped in components/ui/OPIcon.vue's iconMap. website-new and
+        # website-integration have their own separate icon directory
+        # (public/passport-seller-and-buyer-icon/) and their own OPIcon.vue
+        # map already pointing 'surveys' at that path - also_copy_to below
+        # writes the same generated image there too, so running this one
+        # script from umu-mobile-webapp covers all three frontends.
         "path": "passportview/surveys.png",
         "prompt": (
             f"A surveyor's clipboard with a checklist and a small house "
@@ -64,6 +69,10 @@ ICONS = [
             f"clearly conveying a professional building/home survey, "
             f"{STYLE}"
         ),
+        "also_copy_to": [
+            "../umu-website-new/public/passport-seller-and-buyer-icon/surveys.png",
+            "../umu-website-integration/public/passport-seller-and-buyer-icon/surveys.png",
+        ],
     },
 ]
 
@@ -84,6 +93,12 @@ def main() -> None:
         image_bytes = base64.b64decode(result.data[0].b64_json)
         out_path.write_bytes(image_bytes)
         print(f"  saved -> {out_path}")
+
+        for rel_copy in icon.get("also_copy_to", []):
+            copy_path = (PROJECT_ROOT / rel_copy).resolve()
+            copy_path.parent.mkdir(parents=True, exist_ok=True)
+            copy_path.write_bytes(image_bytes)
+            print(f"  also saved -> {copy_path}")
 
     print("\nDone. Reload the dev server / hard-refresh to see the new icon(s).")
 
