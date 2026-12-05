@@ -2,14 +2,14 @@
   <div class="mo-root mobile-container min-h-screen">
     <div class="mo-topbar">
       <button class="mo-back" @click="router.back()" aria-label="Back">‹</button>
-      <div class="mo-top-title">My orders</div>
+      <div class="mo-top-title">My requests</div>
       <div style="width:24px" />
     </div>
 
     <div class="mo-body">
-      <p class="mo-sub">Track your searches, surveys and valuations.</p>
+      <p class="mo-sub">Track your search, survey and valuation requests.</p>
       <div v-if="loading" class="mo-empty">Loading…</div>
-      <div v-else-if="orders.length === 0" class="mo-empty">No orders yet.</div>
+      <div v-else-if="orders.length === 0" class="mo-empty">No requests yet.</div>
       <div v-else class="mo-list">
         <div v-for="o in orders" :key="o.id" class="mo-card">
           <div class="mo-card-top">
@@ -20,7 +20,7 @@
             <span v-for="(item, i) in o.items" :key="i">{{ item.name }}</span>
           </div>
           <div class="mo-meta">{{ o.propertyAddress }}, {{ o.postcode }}</div>
-          <div class="mo-meta">{{ o.quoteOnly ? 'Quote required' : gbp(o.totalAmountPence) }} · {{ formatDate(o.createdAt) }}</div>
+          <div class="mo-meta">{{ formatDate(o.createdAt) }}</div>
         </div>
       </div>
     </div>
@@ -43,19 +43,14 @@ onMounted(async () => {
   }
 })
 
-function gbp(pence) {
-  return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(pence / 100)
-}
 function formatDate(d) {
   return new Date(d).toLocaleDateString('en-GB')
 }
 function statusLabel(status) {
   return (
     {
-      pending_payment: 'Awaiting payment',
-      quote_requested: 'Quotation requested',
-      paid: 'Order received',
-      submitted_to_supplier: 'Sent to supplier',
+      submitted: 'Request sent',
+      in_progress: 'Our team is on it',
       fulfilled: 'Report received',
       cancelled: 'Cancelled',
     }[status] || status

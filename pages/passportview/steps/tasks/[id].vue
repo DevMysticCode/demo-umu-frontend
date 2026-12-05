@@ -249,6 +249,14 @@
         <div class="qtip-body">
           <strong>What is this?</strong>
           <p>{{ tipBody }}</p>
+          <button
+            v-if="serviceOrderItemId"
+            type="button"
+            class="qtip-order-btn"
+            @click="navigateToServiceOrderForTask"
+          >
+            Ask UMovingU to arrange this instead
+          </button>
         </div>
       </div>
       <div class="question-section">
@@ -1144,6 +1152,40 @@ const tipBody = computed(() => {
   )
 })
 
+// Maps a Searches/Surveys task key to its service-orders-catalogue.ts item
+// id, so the "What is this?" tip can offer a direct "ask UMovingU to
+// arrange this instead" shortcut pre-selecting the right catalogue item.
+// searches_review has no 1:1 item (it's the section overview task), so it
+// deliberately has no entry here.
+const SERVICE_ORDER_ITEM_BY_TASK_KEY = {
+  home_survey_level1: 'l1',
+  home_survey_level2: 'l2',
+  home_survey_level3: 'l3',
+  specialist_survey: 'special',
+  property_valuation: 'val',
+  flood_search: 'flood',
+  drainage_water_search: 'water',
+  mining_risk_search: 'mining',
+  local_authority_search: 'local',
+  environmental_search: 'env',
+}
+
+const serviceOrderItemId = computed(() => {
+  const s = currentStep.value
+  const t = currentTask.value
+  if (!s || !t) return null
+  if (s.key !== 'searches' && s.key !== 'surveys') return null
+  return SERVICE_ORDER_ITEM_BY_TASK_KEY[t.key] ?? null
+})
+
+function navigateToServiceOrderForTask() {
+  const s = currentStep.value
+  const itemId = serviceOrderItemId.value
+  const passportId = String(route.query.propertyId || '')
+  if (!s || !itemId || !passportId) return
+  router.push(`/service-orders/${s.key}/${passportId}?item=${itemId}`)
+}
+
 // Question types whose components render their own inner
 // "What is this?" tip inside the answer card. See the template
 // comment above `.qtip` for the full rationale — we hide the
@@ -1920,6 +1962,17 @@ const handleContinue = () => {
   font-weight: 400;
   line-height: 1.5;
   color: #115e59;
+}
+.qtip-order-btn {
+  margin-top: 8px;
+  padding: 7px 12px;
+  background: #fff;
+  border: 1px solid #00a19a;
+  border-radius: 8px;
+  color: #00726c;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .task-header {

@@ -1,14 +1,15 @@
-// Searches/Surveys ordering (client prototype, 2026-12-05 -
-// Umovingu-Searches-Surveys-v2.html). Unlike the prototype's mocked
-// "Simulate Stripe payment" adapters, this calls the real backend
-// (/service-orders) which takes a real Stripe payment - there's no live
-// supplier integration yet, so fulfilment is manual (the backend emails
-// ops on every paid/quote-requested order).
+// Searches/Surveys "ask UMovingU to arrange this" requests (client
+// decision, 2026-12-05 - replaces the original Stripe-charged ordering
+// built from the Umovingu-Searches-Surveys-v2.html prototype). There's
+// no live supplier integration and no way to track a third party's
+// fulfilment status, so this never takes payment - it just captures
+// property/contact details, emails ops to action manually, and confirms
+// receipt to the customer by email.
 export interface ServiceOrderCatalogueItem {
   id: string
   name: string
   description: string
-  pricePence: number | null
+  selfServeInfo: string
 }
 
 export interface CreateServiceOrderInput {
@@ -48,9 +49,6 @@ export const useServiceOrders = () => {
     orderId: string
     reference: string
     status: string
-    totalAmountPence: number
-    quoteOnly: boolean
-    clientSecret: string | null
   }> => {
     return $fetch(`${base}/service-orders`, {
       method: 'POST',

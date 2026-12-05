@@ -237,7 +237,7 @@
             v-if="steps.some((s) => s.key === 'searches' || s.key === 'surveys')"
             class="pp-my-orders-link"
           >
-            <button type="button" @click="router.push('/service-orders/my')">My searches &amp; surveys orders →</button>
+            <button type="button" @click="router.push('/service-orders/my')">My searches &amp; surveys requests →</button>
           </div>
           <div
             v-for="step in steps"
@@ -286,16 +286,16 @@
                 </div>
                 <span class="progress-percentage">{{ step.progress }}%</span>
               </div>
-              <!-- Searches/Surveys ordering (client prototype, 2026-12-05):
-                   lets the owner order a real search/survey instead of only
-                   uploading one they already hold. -->
+              <!-- Searches/Surveys: ask UMovingU to arrange one instead of only
+                   uploading one they already hold - no payment taken, just
+                   captures details and gets our team to follow up. -->
               <button
                 v-if="step.key === 'searches' || step.key === 'surveys'"
                 type="button"
                 class="step-order-btn"
                 @click.stop="navigateToServiceOrder(step.key)"
               >
-                {{ step.key === 'surveys' ? 'Order a survey' : 'Order a search' }}
+                {{ step.key === 'surveys' ? 'Ask us to arrange a survey' : 'Ask us to arrange a search' }}
               </button>
             </div>
             <button class="step-arrow">
