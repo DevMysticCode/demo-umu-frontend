@@ -286,17 +286,6 @@
                 </div>
                 <span class="progress-percentage">{{ step.progress }}%</span>
               </div>
-              <!-- Searches/Surveys: ask UMovingU to arrange one instead of only
-                   uploading one they already hold - no payment taken, just
-                   captures details and gets our team to follow up. -->
-              <button
-                v-if="step.key === 'searches' || step.key === 'surveys'"
-                type="button"
-                class="step-order-btn"
-                @click.stop="navigateToServiceOrder(step.key)"
-              >
-                {{ step.key === 'surveys' ? 'Ask us to arrange a survey' : 'Ask us to arrange a search' }}
-              </button>
             </div>
             <button class="step-arrow">
               <OPIcon name="caretRight" class="w-[13px] h-[13px]" />

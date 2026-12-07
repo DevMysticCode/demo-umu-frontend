@@ -33,5 +33,9 @@ function capitaliseFirst(word: string): string {
   if (!word) return word
   // Keep any all-caps tokens (acronyms like EPC / TA6 / HMLR) as-is.
   if (word.length > 1 && word === word.toUpperCase()) return word
-  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+  // A task key like "level1" loses its underscore boundary when a digit
+  // directly follows a letter (home_survey_level1) - split it back apart
+  // so "level1" reads as "Level 1".
+  const spaced = word.replace(/([a-zA-Z])(\d+)$/, '$1 $2')
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1).toLowerCase()
 }

@@ -1643,6 +1643,27 @@ async function confirmProperty() {
   }
   verifyLoading.value = true
   try {
+    // Block BEFORE payment if this property already has a seller Property
+    // Passport owned by someone else — a seller passport only ever exists
+    // once that other owner has cleared HM Land Registry verification, so
+    // this is a reliable, final answer, not a race we might still lose.
+    // Catching it here (rather than letting the user pay, go through KYC
+    // and their own HMLR check, and only then hit this exact same
+    // conflict once they pick a type at the 'lr-found' step) avoids
+    // charging someone for a claim that was already doomed. This flow
+    // doesn't ask seller-vs-landlord until after HMLR verification, so in
+    // the rare case someone genuinely wants a landlord passport on a
+    // property that already has a (different-type) seller passport, this
+    // blocks a touch early — acceptable given how much more common the
+    // same-type conflict is.
+    const { getPassportStatus } = usePassportClaim()
+    const existingStatus = await getPassportStatus(selectedProperty.value.id)
+    if (existingStatus.hasPassport && !existingStatus.isOwner) {
+      verificationError.value =
+        "This property has already been claimed by another user, so it can't be claimed again."
+      return
+    }
+
     // Snapshots whether KYC was already approved before this claim, for
     // pricing (see createOwnerClaimPaymentIntent) — read again after
     // payment to decide whether the explainer screen can be skipped.
