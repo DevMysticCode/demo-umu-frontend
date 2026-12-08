@@ -353,6 +353,13 @@ const profileItems = [
     route: '/profile/personal-information',
   },
   {
+    title: 'Founding Homeowner Certificate',
+    description: 'View or download your certificate for each claimed property.',
+    icon: 'personalInformation',
+    iconImage: '/op-icons/profile/foundingCertificate.png',
+    route: '/certificate',
+  },
+  {
     title: 'Your Buyer Passport',
     description:
       'Verified ID, proof of funds and chain position - share with sellers, agents and solicitors.',
