@@ -302,12 +302,18 @@
           <div v-if="card.id === 'founding'" class="dc-content">
             <div class="dc-header-block">
               <div class="dc-headline">
-                Be one of the first<br />1 million homeowners.
+                Join the million and change the face of home buying and
+                selling.
               </div>
+              <img
+                src="/landing/certificate.webp"
+                alt=""
+                class="dc-card-hero-img"
+              />
             </div>
             <div class="dc-sub">
-              Founding homeowners get lifetime perks and help shape UMU as we
-              build toward mandation. Spots are limited to the first 1 million.
+              Own your home's story with a Property Passport and join
+              homeowners helping shape a better way to buy and sell.
             </div>
           </div>
 
@@ -1016,7 +1022,7 @@ const cards = [
     peekLabel: 'Founding Homeowners',
     peekSub: 'Be part of the first 1 million shaping Umovingu.',
     peekPill: 'First 1M',
-    cta: 'Join as a founding homeowner',
+    cta: 'Claim your Property Passport',
   },
 ]
 // Fixed reference order the deck always rotates around — never mutated,
@@ -1539,12 +1545,9 @@ const currentSample = computed(() => samples[sampleType.value])
   --edge: #8fcec2;
 }
 .deck-card.founding {
-  background: radial-gradient(
-      circle at 85% 20%,
-      rgba(255, 255, 255, 0.5),
-      transparent 32%
-    ),
-    linear-gradient(135deg, #d7f3ec 0%, #eaf8f3 100%);
+  /* Matches the stripped-down site's "mint" card tone exactly
+     (components/landing/HeroWallet.vue .hw-card--mint --bg). */
+  background: linear-gradient(135deg, #f2faf8 0%, #d9f1ed 55%, #b9e6e0 100%);
 }
 .deck-card[data-pos='1'] {
   top: 0;
@@ -1862,9 +1865,12 @@ const currentSample = computed(() => samples[sampleType.value])
 }
 .deck-card.founding .dc-pill,
 .deck-card.founding .dc-peek-pill {
-  background: rgba(212, 164, 41, 0.16);
-  color: #8a6a1f;
-  border-color: rgba(212, 164, 41, 0.3);
+  /* Solid gold, not a translucent tint - matches the stripped-down
+     site's "First 1M" badge (components/landing/HeroWallet.vue
+     .hw-badge--gold: #f4c76b / #231d45) rather than reading washed out. */
+  background: #f4c76b;
+  color: #231d45;
+  border-color: transparent;
 }
 .deck-card.founding .dc-headline {
   color: #231d45;

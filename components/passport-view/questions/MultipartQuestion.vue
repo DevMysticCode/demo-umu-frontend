@@ -298,7 +298,7 @@ const props = defineProps({
   showHelpCursor: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['update'])
+const emit = defineEmits(['update', 'part-ready-to-advance'])
 
 const localAnswers = ref({})
 // Custom chips added via the voice/text input, keyed by partKey. Kept
@@ -619,6 +619,29 @@ const formatDateForDisplay = (isoDate) => {
 const updatePartAnswer = (partKey, value) => {
   localAnswers.value[partKey] = value
   emit('update', { ...localAnswers.value })
+
+  // Generic auto-save signal: a RADIO part's answer is a discrete choice
+  // (not free-text typing), so if THIS choice doesn't reveal any sibling
+  // part that was previously hidden, there's nothing left for the user to
+  // fill in as a direct result of picking it. Let the parent decide
+  // whether the whole question is now complete and worth auto-advancing -
+  // this only reports that this particular choice has no follow-up.
+  const part = sortedParts.value.find((p) => p.partKey === partKey)
+  if (part?.type?.toLowerCase?.() === 'radio') {
+    const normalizedValue =
+      value !== null && typeof value === 'object' && 'value' in value
+        ? value.value
+        : value
+    const revealsFollowUp = sortedParts.value.some(
+      (p) =>
+        p.conditionalOn === partKey &&
+        Array.isArray(p.showOnValues) &&
+        p.showOnValues.includes(normalizedValue),
+    )
+    if (!revealsFollowUp) {
+      emit('part-ready-to-advance', { partKey, value: normalizedValue })
+    }
+  }
 }
 
 // Expose method for parent to check if a part is visible

@@ -290,6 +290,7 @@
                 :show-help-cursor="showHelpCursor"
                 :show-order-cta="!!serviceOrderItemId"
                 @update="updateAnswer"
+                @part-ready-to-advance="onPartReadyToAdvance"
                 @order-cta="navigateToServiceOrderForTask"
               />
             </div>
@@ -312,6 +313,7 @@
               :show-help-cursor="showHelpCursor"
               :show-order-cta="!!serviceOrderItemId"
               @update="updateAnswer"
+              @part-ready-to-advance="onPartReadyToAdvance"
               @order-cta="navigateToServiceOrderForTask"
             />
 
@@ -1597,60 +1599,60 @@ const updateAnswer = async (answer) => {
     return
   }
 
-  // Check if this is a multipart question with auto-save
+  // Legacy, explicitly-configured multipart auto-save - kept for trigger
+  // parts that AREN'T a plain RADIO (e.g. "any upload completes the
+  // question"). A RADIO trigger is handled generically below instead, via
+  // the part-ready-to-advance event: that covers every option on the
+  // radio (not just one hardcoded value), so e.g. a Yes/No/Not-known
+  // question auto-saves on both "No" and "Not known" without needing a
+  // second configured value.
   if (
     currentQuestion.value.type?.toLowerCase() === 'multipart' &&
     currentQuestion.value.autoSaveOn
   ) {
     const { partKey, value } = currentQuestion.value.autoSaveOn
-    const rawTrigger = answer[partKey]
-    // DATE parts emit { value, date } — extract scalar for comparison
-    let triggerPartAnswer =
-      rawTrigger !== null &&
-      typeof rawTrigger === 'object' &&
-      'value' in rawTrigger
-        ? rawTrigger.value
-        : rawTrigger
+    const triggerPart = currentQuestion.value.parts?.find(
+      (p) => p.partKey === partKey,
+    )
+    if (triggerPart?.type?.toLowerCase?.() !== 'radio') {
+      const rawTrigger = answer[partKey]
+      // DATE parts emit { value, date } — extract scalar for comparison
+      const triggerPartAnswer =
+        rawTrigger !== null &&
+        typeof rawTrigger === 'object' &&
+        'value' in rawTrigger
+          ? rawTrigger.value
+          : rawTrigger
 
-    // Debug: log what we're checking
-    console.log('AutoSave Check:', {
-      partKey,
-      expectedValue: value,
-      actualValue: triggerPartAnswer,
-      allAnswers: answer,
-      questionParts: currentQuestion.value.parts?.map((p) => p.partKey),
-    })
-
-    // If the partKey doesn't exist, try to find the first radio part as fallback
-    if (triggerPartAnswer === undefined) {
-      const firstRadioPart = currentQuestion.value.parts?.find(
-        (p) => p.type?.toLowerCase() === 'radio',
-      )
-      if (firstRadioPart) {
-        triggerPartAnswer = answer[firstRadioPart.partKey]
-        console.log(
-          'PartKey not found, using first radio part:',
-          firstRadioPart.partKey,
-          triggerPartAnswer,
-        )
-      }
-    }
-
-    // If trigger part is answered with the auto-save value, save immediately
-    if (triggerPartAnswer === value) {
-      console.log('✅ Auto-save triggered! Saving question...')
-      isSaving.value = true
-      try {
-        const { pointsAwarded } = await apiSaveAnswer(currentQuestion.value.id, answer)
-        recordPointsEarned(pointsAwarded)
-        await checkPathwayThenFinish(currentQuestion.value.id, triggerPartAnswer)
-      } catch (error) {
-        console.error('Error auto-saving answer:', error)
-      } finally {
-        isSaving.value = false
+      // value: '*' means "any answer to this part auto-saves" - for a
+      // single-part MULTIPART question with nothing else left to fill in,
+      // waiting for a separate Save click just looks like nothing happened
+      // when the other option already auto-saves.
+      if (value === '*' || triggerPartAnswer === value) {
+        isSaving.value = true
+        try {
+          const { pointsAwarded } = await apiSaveAnswer(currentQuestion.value.id, answer)
+          recordPointsEarned(pointsAwarded)
+          await checkPathwayThenFinish(currentQuestion.value.id, triggerPartAnswer)
+        } catch (error) {
+          console.error('Error auto-saving answer:', error)
+        } finally {
+          isSaving.value = false
+        }
       }
     }
   }
+}
+
+// Generic multipart auto-save: fired by MultipartQuestion when a RADIO
+// part was just answered and that specific choice doesn't reveal any new
+// conditional part (nothing else to fill in as a direct result of this
+// choice). If the question is now fully valid as a whole, save and move
+// on immediately rather than leaving the user to find/click Save.
+const onPartReadyToAdvance = () => {
+  if (currentQuestion.value?.type?.toLowerCase() !== 'multipart') return
+  if (!isAnswerValid.value || isSaving.value) return
+  saveAnswer()
 }
 
 const updateAdditionalInfo = (data) => {
