@@ -1,12 +1,16 @@
 name: ios-testflight
 
 # Builds the iOS app on GitHub's own macOS runner (no local Mac needed)
-# and uploads it to TestFlight. Runs on every push to main, plus
-# workflow_dispatch so it can be triggered manually to verify the
-# pipeline before relying on an actual push.
+# and uploads it to TestFlight.
+#
+# The push trigger is paused (2026-12-08, client request - every push to
+# main was kicking off a macOS build) - trigger a run manually instead via
+# the Actions tab ("Run workflow") or `gh workflow run ios-testflight.yml`.
+# To resume building on every push to main, uncomment the `push:` block
+# below.
 on:
-  push:
-    branches: [main]
+  # push:
+  #   branches: [main]
   workflow_dispatch:
     inputs:
       lane:
