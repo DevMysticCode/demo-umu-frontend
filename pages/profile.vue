@@ -144,6 +144,12 @@ const profileItems = [
     route: "/profile/personal-information",
   },
   {
+    title: "Founding Homeowner Certificate",
+    description: "View or download your certificate for each claimed property.",
+    icon: "i-heroicons-trophy",
+    route: "/certificate",
+  },
+  {
     title: "Collaborators",
     description:
       "Invite, manage, and control who you work with across your property journey.",

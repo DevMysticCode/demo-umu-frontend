@@ -8,7 +8,7 @@
         right="profile"
         :show-tour="true"
         :tour-disabled="sectionsLoading || steps.length === 0"
-        @tour="passportTourRef?.start?.()"
+        @tour="openTour"
       />
 
       <SegmentedSwitch
@@ -636,6 +636,19 @@
       ref="passportTourRef"
       :steps="passportTourSteps"
       storage-key="umu_tour_passportview_v1"
+      :ready="!founderPopupDue && !leavingPage"
+    />
+
+    <!-- Founding Homeowner congrats, shown a beat after landing here from a
+         just-completed claim - see useFounderCelebration. -->
+    <FoundingMemberModal
+      v-if="founderCelebration"
+      v-model="showFounderModal"
+      :number-label="founderCelebration.numberLabel"
+      :passport-path="`/passportview/${route.params.id}`"
+      :certificate-path="founderCelebration.certificatePath"
+      :first-claim="founderCelebration.firstClaim"
+      stay-on-page
     />
 
     <!-- Match-to-Buyers drawer + buyer detail drawer -->
@@ -693,13 +706,14 @@ import BuyerActionDrawer from '~/components/passport/BuyerActionDrawer.vue'
 import PublishPassportDrawer from '~/components/passport/PublishPassportDrawer.vue'
 import BaseDrawer from '~/components/ui/BaseDrawer.vue'
 import OnboardingTour from '~/components/ui/OnboardingTour.vue'
+import FoundingMemberModal from '~/components/claim/FoundingMemberModal.vue'
 
 // Guided tour — auto-runs once per browser, replays from the "?" button.
 const passportTourRef = ref(null)
 import { usePassportRuntime } from '~/composables/usePassportRuntime'
 import { usePassportCollaborators } from '~/composables/usePassportCollaborators'
 import { usePathways } from '~/composables/usePathways'
-import { onMounted, ref, computed } from 'vue'
+import { onMounted, ref, computed, watch } from 'vue'
 import { toSmartTitleCase } from '~/utils/titleCase'
 import { sectionTourBody } from '~/utils/passportSectionTourCopy'
 
@@ -795,6 +809,44 @@ const viewOptions = [
 ]
 const propertyId = ref(null)
 
+// Founding Homeowner congrats popup, for a claim that just completed and
+// redirected here - see useFounderCelebration.
+const { takePending: takePendingFounderCelebration, peekPending: peekPendingFounderCelebration } = useFounderCelebration()
+const founderCelebration = ref(null)
+const showFounderModal = ref(false)
+
+// The tour and the Founding Homeowner popup must never be open together.
+// True from landing here after a claim until the popup has been closed;
+// the tour's auto-start waits for it. Set during setup, not in onMounted,
+// so it's known before OnboardingTour mounts.
+const founderPopupDue = ref(
+  import.meta.client && peekPendingFounderCelebration(String(route.params.id)),
+)
+let founderPopupTimer
+
+function showFounderPopup() {
+  if (founderPopupDue.value) showFounderModal.value = true
+}
+
+// The "?" button. The tour takes over from an open popup; a popup that
+// hasn't appeared yet waits for the tour to end.
+function openTour() {
+  clearTimeout(founderPopupTimer)
+  showFounderModal.value = false
+  passportTourRef.value?.start?.()
+}
+
+watch(showFounderModal, (open) => {
+  if (!open) founderPopupDue.value = false
+})
+
+// "View certificate now" closes the popup while navigating away; without this
+// the tour would start on the page being left.
+const leavingPage = ref(false)
+onBeforeRouteLeave(() => {
+  leavingPage.value = true
+})
+
 // Street data
 const streetProperties = ref([])
 const streetStats = ref(null)
@@ -804,6 +856,14 @@ const matchedBuyers = ref([])
 const buyersTotal = ref(0)
 
 onMounted(async () => {
+  // A just-completed claim redirected here with a pending celebration -
+  // show it a beat after landing rather than the instant the page mounts.
+  const pending = takePendingFounderCelebration(String(route.params.id))
+  if (pending) {
+    founderCelebration.value = pending
+    founderPopupTimer = setTimeout(showFounderPopup, 1500)
+  }
+
   // Quickly probe the passport type so we can hand landlord passports off
   // to the dedicated landlord view before we kick off the heavy seller-side
   // data loaders below.

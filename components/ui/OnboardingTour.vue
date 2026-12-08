@@ -55,6 +55,10 @@ const props = defineProps({
   storageKey: { type: String, default: '' },
   /** Force the tour to start on mount, ignoring storageKey. */
   autoStart: { type: Boolean, default: true },
+  /** Auto-start waits for this to be true - lets a caller hold the tour
+   * back until something else (e.g. a just-landed celebration popup) has
+   * had its turn. */
+  ready: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['done', 'skipped'])
@@ -309,16 +313,29 @@ watch(
   () => nextTick(focusStep),
 )
 
+let autoStartTimer
 onMounted(() => {
   window.addEventListener('resize', onResize)
   window.addEventListener('scroll', onResize, true)
   window.addEventListener('keydown', onKey)
   if (props.autoStart && !hasSeen()) {
-    // Defer one tick so target nodes have rendered.
-    setTimeout(start, 350)
+    const stop = watch(
+      () => props.ready,
+      (ready) => {
+        clearTimeout(autoStartTimer)
+        if (!ready) return
+        // Give target nodes a moment to render.
+        autoStartTimer = setTimeout(() => {
+          stop()
+          if (!visible.value && !hasSeen()) start()
+        }, 350)
+      },
+      { immediate: true },
+    )
   }
 })
 onBeforeUnmount(() => {
+  clearTimeout(autoStartTimer)
   window.removeEventListener('resize', onResize)
   window.removeEventListener('scroll', onResize, true)
   window.removeEventListener('keydown', onKey)

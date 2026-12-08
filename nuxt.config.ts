@@ -206,8 +206,11 @@ export default defineNuxtConfig({
     },
   },
   runtimeConfig: {
-    // No private keys live here — `apiSecret: '123'` was a dead
-    // scaffold default never read by any code. Removed.
+    // Absolute backend URL for server routes (the certificate). apiBase
+    // below is already absolute in this app (never a dev-proxy relative
+    // path), so this just mirrors it under the name the ported server
+    // routes expect.
+    backendBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:3002',
     public: {
       // apiBase: the only literal kept unconditionally — pointing at
       // localhost in prod is a clear "this build was misconfigured"
