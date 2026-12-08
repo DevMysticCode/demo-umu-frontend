@@ -192,8 +192,18 @@ const saveAnswer = async (questionId, value) => {
 }
 
 const moveToNextQuestion = () => {
-  if (currentQuestionIndex.value < currentQuestions.value.length - 1) {
-    currentQuestionIndex.value++
+  // Cross-question skip (client report, 2026-12-08): a question the backend
+  // auto-completed as not-applicable (e.g. "no heating system" skips the
+  // type/install-date questions) is never shown — step straight past it.
+  let next = currentQuestionIndex.value + 1
+  while (
+    next < currentQuestions.value.length &&
+    currentQuestions.value[next]?.skipped
+  ) {
+    next++
+  }
+  if (next < currentQuestions.value.length) {
+    currentQuestionIndex.value = next
 
     // Auto-update currentTask if we moved to a different task
     const nextQuestion = currentQuestions.value[currentQuestionIndex.value]
@@ -212,8 +222,12 @@ const moveToNextQuestion = () => {
 }
 
 const moveToPreviousQuestion = () => {
-  if (currentQuestionIndex.value > 0) {
-    currentQuestionIndex.value--
+  let prev = currentQuestionIndex.value - 1
+  while (prev >= 0 && currentQuestions.value[prev]?.skipped) {
+    prev--
+  }
+  if (prev >= 0) {
+    currentQuestionIndex.value = prev
 
     // Auto-update currentTask if we moved to a different task
     const prevQuestion = currentQuestions.value[currentQuestionIndex.value]

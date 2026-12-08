@@ -9,7 +9,7 @@
       right="profile"
       :show-tour="true"
       :tour-disabled="loading"
-      @tour="landlordTourRef?.start?.()"
+      @tour="openTour"
     />
 
     <!-- Guided tour — explains the chrome plus one step per compliance
@@ -23,6 +23,19 @@
       ref="landlordTourRef"
       :steps="landlordTourSteps"
       storage-key="umu_tour_landlord_passportview_v1"
+      :ready="!founderPopupDue && !leavingPage"
+    />
+
+    <!-- Founding Homeowner congrats, shown a beat after landing here from a
+         just-completed landlord claim - see useFounderCelebration. -->
+    <FoundingMemberModal
+      v-if="founderCelebration"
+      v-model="showFounderModal"
+      :number-label="founderCelebration.numberLabel"
+      :passport-path="`/passportview/landlord/${passportId}`"
+      :certificate-path="founderCelebration.certificatePath"
+      :first-claim="founderCelebration.firstClaim"
+      stay-on-page
     />
 
     <main class="lp-body">
@@ -2195,6 +2208,7 @@ import BottomNav from '~/components/core/BottomNav.vue'
 import SignaturePad from '~/components/ui/SignaturePad.vue'
 import AppHeader from '~/components/core/AppHeader.vue'
 import OnboardingTour from '~/components/ui/OnboardingTour.vue'
+import FoundingMemberModal from '~/components/claim/FoundingMemberModal.vue'
 import { sectionTourBody } from '~/utils/passportSectionTourCopy'
 
 definePageMeta({ title: 'Landlord Passport - UmovingU', middleware: 'auth' })
@@ -2210,6 +2224,39 @@ const loading = ref(true)
 const passport = ref<any>(null)
 const sections = ref<any[]>([])
 const siblingSellerId = ref<string | null>(null)
+
+// Founding Homeowner congrats popup, for a landlord claim that just
+// completed and redirected here - see useFounderCelebration. Ported from
+// the seller passportview/[id].vue, which had this wiring but this page
+// never did, so a landlord claim's pending celebration was written to
+// sessionStorage and then silently orphaned (client report, 2026-12-08).
+const { takePending: takePendingFounderCelebration, peekPending: peekPendingFounderCelebration } = useFounderCelebration()
+const founderCelebration = ref<any>(null)
+const showFounderModal = ref(false)
+
+// The tour and the Founding Homeowner popup must never be open together.
+// True from landing here after a claim until the popup has been closed;
+// the tour's auto-start waits for it. Set during setup, not in onMounted,
+// so it's known before OnboardingTour mounts.
+const founderPopupDue = ref(
+  import.meta.client && peekPendingFounderCelebration(passportId.value),
+)
+let founderPopupTimer: ReturnType<typeof setTimeout> | undefined
+
+function showFounderPopup() {
+  if (founderPopupDue.value) showFounderModal.value = true
+}
+
+watch(showFounderModal, (open) => {
+  if (!open) founderPopupDue.value = false
+})
+
+// "View certificate now" closes the popup while navigating away; without
+// this the tour would start on the page being left.
+const leavingPage = ref(false)
+onBeforeRouteLeave(() => {
+  leavingPage.value = true
+})
 
 const activeTab = ref<'compliance' | 'vault' | 'tenancy'>('compliance')
 // List vs map view for the Compliance tab - mirrors the seller passport
@@ -5098,7 +5145,26 @@ async function copyTenantShare() {
   }
 }
 
-onMounted(loadPassport)
+// The "?" button. The tour takes over from an open popup; a popup that
+// hasn't appeared yet waits for the tour to end.
+function openTour() {
+  clearTimeout(founderPopupTimer)
+  showFounderModal.value = false
+  landlordTourRef.value?.start?.()
+}
+
+onMounted(() => {
+  // A just-completed landlord claim redirected here with a pending
+  // celebration - show it a beat after landing rather than the instant the
+  // page mounts.
+  const pending = takePendingFounderCelebration(passportId.value)
+  if (pending) {
+    founderCelebration.value = pending
+    founderPopupTimer = setTimeout(showFounderPopup, 1500)
+  }
+
+  loadPassport()
+})
 
 // Per-section view-model used by the inline template card.
 function cardData(section: any) {
