@@ -317,6 +317,31 @@
             </div>
           </div>
 
+          <!-- Founding Rewards body -->
+          <div v-if="card.id === 'rewards'" class="dc-content">
+            <div class="dc-header-block">
+              <div class="dc-header-text-col">
+                <div class="dc-headline">Your Founding<br />Rewards wallet</div>
+                <div class="dc-sub">
+                  A preview of the rewards and savings you could track as a
+                  founder.
+                </div>
+              </div>
+              <img
+                src="/op-icons/landing/foundingRewardsCard.png"
+                alt=""
+                class="dc-card-hero-img dc-card-hero-img--rewards"
+              />
+            </div>
+            <div class="dc-rw-row">
+              <div class="dc-rw-num">£40<span class="unit">target</span></div>
+              <div class="dc-rw-text">
+                Target value of future homeowner benefits.
+                <strong>As we roll out</strong> · subject to terms.
+              </div>
+            </div>
+          </div>
+
           <div class="dc-foot">
             <button
               type="button"
@@ -1024,6 +1049,13 @@ const cards = [
     peekPill: 'First 1M',
     cta: 'Claim your Property Passport',
   },
+  {
+    id: 'rewards',
+    peekLabel: 'Founding Rewards',
+    peekSub: 'A preview of the rewards you could track as a founder.',
+    peekPill: 'Coming soon',
+    cta: 'Discover founding rewards',
+  },
 ]
 // Fixed reference order the deck always rotates around — never mutated,
 // so every rotation (manual click or tour step) is relative to this same
@@ -1098,6 +1130,7 @@ function onCardCta(id: string) {
   else if (id === 'aisha') screen.value = 'aisha'
   else if (id === 'market') screen.value = 'market'
   else if (id === 'founding') navigateTo('/onboarding/join-the-million')
+  else if (id === 'rewards') navigateTo('/profile/rewards')
 }
 
 // "See a sample" pill on the Property Passport card — was previously
@@ -1493,7 +1526,7 @@ const currentSample = computed(() => samples[sampleType.value])
 .deck-wrap {
   margin: 22px 22px 28px;
   position: relative;
-  height: 670px;
+  height: 732px;
 }
 .deck-card {
   position: absolute;
@@ -1527,7 +1560,8 @@ const currentSample = computed(() => samples[sampleType.value])
     linear-gradient(135deg, #00aaa4 0%, #00968f 100%);
 }
 .deck-card.passport,
-.deck-card.market {
+.deck-card.market,
+.deck-card.rewards {
   --edge: #16132f;
   background: radial-gradient(
       circle at 82% 24%,
@@ -1583,6 +1617,11 @@ const currentSample = computed(() => samples[sampleType.value])
   top: 310px;
   transform: none;
   z-index: 1;
+}
+.deck-card[data-pos='7'] {
+  top: 372px;
+  transform: none;
+  z-index: 0;
 }
 
 .dc-peek {
@@ -1889,6 +1928,54 @@ const currentSample = computed(() => samples[sampleType.value])
 }
 .deck-card.founding .dc-peek-chev {
   color: #9c98ad;
+}
+
+/* ── Founding Rewards - navy card like passport/market, but with the
+   same solid-gold accent pill as the Founding Homeowners card so the two
+   "founding" cards read as a pair. ── */
+.deck-card.rewards .dc-pill,
+.deck-card.rewards .dc-peek-pill {
+  background: #f4c76b;
+  color: #231d45;
+  border-color: transparent;
+}
+.dc-card-hero-img--rewards {
+  width: 30%;
+  max-height: 128px;
+}
+.dc-rw-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+.dc-rw-num {
+  font-size: 2.75rem;
+  font-weight: 800;
+  color: #f4c76b;
+  letter-spacing: -1px;
+  line-height: 0.9;
+  flex-shrink: 0;
+}
+.dc-rw-num .unit {
+  display: block;
+  font-size: 0.625rem;
+  color: rgba(255, 255, 255, 0.55);
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+.dc-rw-text {
+  flex: 1;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.68);
+  line-height: 1.5;
+}
+.dc-rw-text strong {
+  color: #fff;
+  font-weight: 800;
 }
 
 .deck-card.HomeScore .dc-headline,
