@@ -808,23 +808,28 @@
         <div class="back-bar-title">Founding Rewards</div>
       </div>
 
-      <div class="rwp-card">
-        <div class="rwp-eyebrow">The Founding Homeowner promise</div>
-        <div class="rwp-headline">Being first has its rewards.</div>
-        <p class="rwp-para">
-          You don't need to be moving to benefit. Your Umovingu Rewards
-          Wallet will bring homeowner benefits, rewards and savings together
-          in one place.
-        </p>
-        <p class="rwp-para">
-          As a Founding Homeowner, you'll receive £40 worth of future
-          homeowner benefits as our rewards programme rolls out. That's more
-          than twice your initial £19.99 verification cost.
-        </p>
+      <div class="aisha-hero">
+        <div class="aisha-eyebrow">The Founding Homeowner promise</div>
+        <div class="aisha-title">
+          Being first has its <em>rewards.</em>
+        </div>
+      </div>
 
+      <p class="aisha-para">
+        You don't need to be moving to benefit. Your Umovingu Rewards
+        Wallet will bring homeowner benefits, rewards and savings together
+        in one place.
+      </p>
+      <p class="aisha-para">
+        As a Founding Homeowner, you'll receive £40 worth of future
+        homeowner benefits as our rewards programme rolls out.
+        <strong>That's more than twice your initial £19.99 verification cost.</strong>
+      </p>
+
+      <div class="rwp-cta-wrap">
         <button
           type="button"
-          class="rwp-cta"
+          class="afc-btn"
           @click="navigateTo('/onboarding/signup')"
         >
           Claim my Property Passport
@@ -841,25 +846,25 @@
           </svg>
         </button>
         <div class="rwp-fineprint">Rewards programme terms apply.</div>
+      </div>
 
-        <div class="rwp-divider" />
+      <div class="rwp-divider" />
 
-        <div class="rwp-stat-row">
-          <div class="rwp-stat-num">£40</div>
-          <div class="rwp-stat-text">
-            <strong>Future homeowner benefits for founders</strong>
-            <span>As we roll out · subject to terms</span>
-          </div>
+      <div class="rwp-stat-row">
+        <div class="rwp-stat-num">£40</div>
+        <div class="rwp-stat-text">
+          <strong>Future homeowner benefits for founders</strong>
+          <span>As we roll out · subject to terms</span>
         </div>
+      </div>
 
-        <img
-          src="/op-icons/landing/foundingRewardsCard.png"
-          alt="Founding Rewards wallet preview"
-          class="rwp-art"
-        />
-        <div class="rwp-art-caption">
-          Coming soon · Illustrative wallet, not a live balance
-        </div>
+      <img
+        src="/op-icons/landing/foundingRewardsCard.png"
+        alt="Founding Rewards wallet preview"
+        class="aisha-art"
+      />
+      <div class="aisha-art-caption">
+        Coming soon · Illustrative wallet, not a live balance
       </div>
 
       <div style="height: 24px" />
@@ -3585,82 +3590,44 @@ const currentSample = computed(() => samples[sampleType.value])
   background: rgba(255, 255, 255, 0.16);
 }
 
-/* ── Founding Rewards promise screen ── */
-.rwp-card {
-  margin: 10px 22px 24px;
-  background: #231d45;
-  color: #fff;
-  border-radius: 20px;
-  padding: 26px 22px 24px;
-  position: relative;
-  overflow: hidden;
+/* ── Founding Rewards promise screen (shares .aisha-* story styles) ── */
+.aisha-art {
+  display: block;
+  width: 60%;
+  max-width: 220px;
+  margin: 4px auto 0;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 22px rgba(35, 29, 69, 0.18));
 }
-.rwp-eyebrow {
-  font-size: 0.6875rem;
-  font-weight: 800;
-  color: #f4c76b;
-  letter-spacing: 1.6px;
-  text-transform: uppercase;
-  margin-bottom: 10px;
-}
-.rwp-headline {
-  font-size: 1.625rem;
-  font-weight: 800;
-  letter-spacing: -0.6px;
-  line-height: 1.15;
-  color: #fff;
-  margin-bottom: 14px;
-}
-.rwp-para {
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.78);
-  line-height: 1.55;
-  letter-spacing: -0.05px;
-  margin: 0 0 14px;
-}
-.rwp-cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  background: #00a19a;
-  color: #fff;
-  border: none;
-  font-family: inherit;
-  font-size: 0.9375rem;
-  font-weight: 800;
-  padding: 13px 20px;
-  border-radius: 14px;
-  cursor: pointer;
-  margin-top: 6px;
-}
-.rwp-cta svg {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-.rwp-fineprint {
+.aisha-art-caption {
+  text-align: center;
   font-size: 0.75rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.5);
-  margin-top: 10px;
+  font-weight: 600;
+  color: #9c98ad;
+  margin: 10px 22px 4px;
+}
+.rwp-cta-wrap {
+  padding: 8px 22px 0;
+}
+.rwp-cta-wrap .afc-btn {
+  width: 100%;
 }
 .rwp-divider {
   height: 1px;
-  background: rgba(255, 255, 255, 0.14);
-  margin: 22px 0;
+  background: #ececef;
+  margin: 26px 22px;
 }
 .rwp-stat-row {
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-bottom: 20px;
+  padding: 0 22px;
+  margin-bottom: 22px;
 }
 .rwp-stat-num {
   font-size: 2.5rem;
   font-weight: 800;
-  color: #f4c76b;
+  color: #00726c;
   letter-spacing: -1px;
   line-height: 1;
   flex-shrink: 0;
@@ -3673,27 +3640,18 @@ const currentSample = computed(() => samples[sampleType.value])
 .rwp-stat-text strong {
   font-size: 0.875rem;
   font-weight: 800;
-  color: #fff;
+  color: #231d45;
   line-height: 1.3;
 }
 .rwp-stat-text span {
   font-size: 0.8125rem;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.6);
+  color: #9c98ad;
 }
-.rwp-art {
-  display: block;
-  width: 72%;
-  max-width: 260px;
-  margin: 0 auto;
-  object-fit: contain;
-  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.35));
-}
-.rwp-art-caption {
-  text-align: center;
+.rwp-fineprint {
   font-size: 0.75rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.5);
+  font-weight: 500;
+  color: #9c98ad;
   margin-top: 10px;
 }
 </style>
