@@ -892,6 +892,7 @@ function initials(name) {
 }
 .ac-field {
   display: block;
+  margin-bottom: 12px;
 }
 .ac-field-label {
   display: block;
@@ -1310,7 +1311,7 @@ function initials(name) {
   margin-bottom: 12px;
 }
 .ac-invite-prompt p {
-  margin: 0 0 10px;
+  margin: 0 0 16px;
   color: #3d4a52;
   font-size: 0.8125rem;
   line-height: 1.5;
