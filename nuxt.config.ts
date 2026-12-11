@@ -113,10 +113,21 @@ export default defineNuxtConfig({
         // passport sample image, marketplace category thumbnails) — a gap
         // in the reference CSP this was ported from too, found via a full
         // grep of actual $fetch/img usage rather than assumed (2026-10-19).
+        // BACKEND_ORIGIN: signed /files/... URLs (vault documents, passport
+        // uploads) are served from the backend, not 'self' - missing here
+        // meant every <img> pointed at one was silently CSP-blocked in the
+        // bundled Capacitor build (nuxt-security injects this list as a
+        // <meta http-equiv> tag during `nuxt generate`, ssg.meta:true by
+        // default), even though connect-src/frame-src already allow it.
+        // Reproduced on both iOS and Android TestFlight/Play builds
+        // (2026-12-11): every vault file viewer attempt failed with
+        // "Couldn't load this file" despite the signed URL itself being
+        // valid.
         'img-src': [
           "'self'",
           'data:',
           'blob:',
+          BACKEND_ORIGIN,
           'https://api.mapbox.com',
           'https://api.os.uk',
           'https://*.tile.openstreetmap.org',
