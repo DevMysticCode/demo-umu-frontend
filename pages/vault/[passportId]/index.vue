@@ -99,6 +99,11 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useVault, VAULT_CATEGORIES } from '~/composables/useVault'
+// Explicit import - Nuxt's auto-import registers a nested-folder component
+// like components/ui/FileViewer.vue as <UiFileViewer>, not <FileViewer>
+// (pathPrefix defaults to true), so the <FileViewer> tag below silently
+// failed to resolve and "View" did nothing (client report, 2026-12-11).
+import FileViewer from '~/components/ui/FileViewer.vue'
 
 const route = useRoute()
 const router = useRouter()

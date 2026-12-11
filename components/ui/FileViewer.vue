@@ -23,10 +23,23 @@
       >
         <div v-if="loading" class="fv-status">Loading...</div>
         <div v-else-if="error" class="fv-status fv-error">{{ error }}</div>
+        <div v-else-if="kind === 'other'" class="fv-status">
+          This file type can't be previewed in-app.
+          <a :href="url" target="_blank" rel="noopener" class="fv-fallback-link">Open in browser</a>
+        </div>
 
-        <!-- Images: plain <img>, zoom/pan via CSS transform below -->
+        <!-- Images and PDFs stay mounted (hidden via v-show) even while the
+             status div above is showing, instead of being gated behind
+             v-if="loading" - that gating was a deadlock: the <img>'s own
+             @load is what's supposed to clear `loading`, but the <img>
+             never mounted in the first place while `loading` was still
+             true, so it got stuck on "Loading..." forever for every image
+             (client report, 2026-12-11). PDFs happened to avoid this
+             because renderPdf() already clears `loading` imperatively in
+             script, independent of the template. -->
         <img
-          v-else-if="kind === 'image'"
+          v-if="kind === 'image'"
+          v-show="!loading && !error"
           :src="url"
           :alt="name"
           class="fv-image"
@@ -38,13 +51,8 @@
 
         <!-- PDFs: one <canvas> per page, rendered by pdf.js. The whole
              stack shares the same zoom/pan transform as the image case. -->
-        <div v-else-if="kind === 'pdf'" class="fv-pdf-pages" :style="transformStyle">
+        <div v-if="kind === 'pdf'" v-show="!loading && !error" class="fv-pdf-pages" :style="transformStyle">
           <canvas v-for="n in pageCount" :key="n" :ref="(el) => setCanvasRef(el, n)" class="fv-pdf-page" />
-        </div>
-
-        <div v-else class="fv-status">
-          This file type can't be previewed in-app.
-          <a :href="url" target="_blank" rel="noopener" class="fv-fallback-link">Open in browser</a>
         </div>
       </div>
     </div>
@@ -179,6 +187,12 @@ watch(
     resetZoom()
     if (kind.value === 'pdf') {
       renderPdf()
+    } else if (kind.value === 'other') {
+      // No file-load wait for an unsupported type - just show the
+      // "open in browser" fallback immediately instead of a permanent
+      // "Loading..." (same bug class as the image deadlock above).
+      loading.value = false
+      error.value = ''
     } else {
       loading.value = true
       error.value = ''

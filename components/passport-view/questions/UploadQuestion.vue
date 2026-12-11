@@ -46,6 +46,8 @@
 <script setup>
 import OPIcon from '~/components/ui/OPIcon.vue'
 import CameraScanModal from '~/components/ui/CameraScanModal.vue'
+// Explicit import - see pages/vault/[passportId]/index.vue's matching comment.
+import FileViewer from '~/components/ui/FileViewer.vue'
 
 const props = defineProps({
   question: { type: Object, required: true },

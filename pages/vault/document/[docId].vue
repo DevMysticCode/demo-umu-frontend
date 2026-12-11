@@ -156,6 +156,8 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useVault, VAULT_CATEGORIES, VAULT_VISIBILITY_ICON, VAULT_PROVENANCE_STYLE } from '~/composables/useVault'
 import { usePassportCollaborators } from '~/composables/usePassportCollaborators'
+// Explicit import - see pages/vault/[passportId]/index.vue's matching comment.
+import FileViewer from '~/components/ui/FileViewer.vue'
 
 const route = useRoute()
 const router = useRouter()
