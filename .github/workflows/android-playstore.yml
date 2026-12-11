@@ -1,13 +1,19 @@
 name: android-playstore
 
 # Builds the signed Android App Bundle and uploads it to the Play
-# Store's Internal Testing track automatically on every push to main -
-# the Android equivalent of ios-testflight.yml. No macOS runner needed
-# here (Gradle builds fine on Linux), so this uses the free ubuntu-latest
-# runner.
+# Store's Internal Testing track - the Android equivalent of
+# ios-testflight.yml. No macOS runner needed here (Gradle builds fine on
+# Linux), so this uses the free ubuntu-latest runner.
+#
+# The push trigger is paused (2026-12-11, same client request that paused
+# ios-testflight.yml on 2026-12-08 - every push to main was kicking off a
+# build on both platforms) - trigger a run manually instead via the
+# Actions tab ("Run workflow") or `gh workflow run android-playstore.yml`.
+# To resume building on every push to main, uncomment the `push:` block
+# below.
 on:
-  push:
-    branches: [main]
+  # push:
+  #   branches: [main]
   workflow_dispatch: {}
 
 concurrency:
