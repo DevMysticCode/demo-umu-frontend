@@ -87,7 +87,6 @@ const iconMap: Record<string, string> = {
   // PNGs (background already stripped so they sit cleanly on any card).
   // Filenames follow the client's spelling exactly ("gurantess",
   // "ownerShip", "parkings") so re-uploads don't need renames.
-  // `leasehold` stays SVG until the client provides an illustration.
   ownershipProfile: '/op-icons/passportview/ownerShipProfile.png',
   boundaries: '/op-icons/passportview/boundaries.png',
   disputesAndComplaints: '/op-icons/passportview/disputesAndComplaints.png',
@@ -105,7 +104,7 @@ const iconMap: Record<string, string> = {
   services: '/op-icons/passportview/services.png',
   transactionInformation: '/op-icons/passportview/transactionInformation.png',
   fixturesAndFittings: '/op-icons/passportview/fixturesAndFittings.png',
-  leasehold: '/op-icons/passportview/leasehold.svg',
+  leasehold: '/op-icons/passportview/leasehold.png',
   titleDeedsAndPlan: '/op-icons/passportview/titleDeedsAndPlan.png',
   searches: '/op-icons/passportview/searches.png',
   // Generate via scripts/generate-icons.py (surveys entry) once an

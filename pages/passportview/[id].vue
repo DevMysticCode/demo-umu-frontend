@@ -1134,7 +1134,7 @@ function sectionIcon(key, _imageKey) {
     energy_epc: '/op-icons/homescore/lightning.png',
     transaction_info: '/op-icons/passportview/transactionInformation.png',
     fixtures_fittings: '/op-icons/passportview/fixturesAndFittings.png',
-    leasehold_info: '/op-icons/passportview/leasehold.svg',
+    leasehold_info: '/op-icons/passportview/leasehold.png',
     title_deeds: '/op-icons/passportview/titleDeedsAndPlan.png',
   }
   return map[key] || '/op-icons/passportview/titleDeedsAndPlan.png'
