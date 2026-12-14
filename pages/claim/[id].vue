@@ -1233,8 +1233,14 @@ async function onSelfDeclare(field: 'tenure' | 'propertyType', value: string) {
       body: { [field]: value },
     })
     selectedProperty.value = { ...selectedProperty.value, [field]: value }
-  } catch {
-    // non-critical — tile just falls back to showing the picker again
+  } catch (e) {
+    // Surfaced rather than swallowed — a silent failure here previously left
+    // tenure/propertyType permanently null even after the user picked a
+    // value, which in turn meant the Leasehold section never got seeded.
+    verificationError.value = friendlyFetchError(
+      e,
+      `Could not save your ${field === 'tenure' ? 'tenure' : 'property type'} selection. Please try again.`,
+    )
   } finally {
     savingSelfDeclare.value = false
   }
