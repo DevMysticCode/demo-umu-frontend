@@ -289,9 +289,11 @@
                 :displayed-help="displayedHelp"
                 :show-help-cursor="showHelpCursor"
                 :show-order-cta="!!serviceOrderItemId"
+                v-bind="questionExtraProps"
                 @update="updateAnswer"
                 @part-ready-to-advance="onPartReadyToAdvance"
                 @order-cta="navigateToServiceOrderForTask"
+                @correct="openTenureCorrection"
               />
             </div>
             <component
@@ -312,9 +314,11 @@
               :displayed-help="displayedHelp"
               :show-help-cursor="showHelpCursor"
               :show-order-cta="!!serviceOrderItemId"
+              v-bind="questionExtraProps"
               @update="updateAnswer"
               @part-ready-to-advance="onPartReadyToAdvance"
               @order-cta="navigateToServiceOrderForTask"
+              @correct="openTenureCorrection"
             />
 
             <div v-if="hasAdditionalInfo" class="question-card">
@@ -398,6 +402,13 @@
     @close="showHelp = false"
   />
 
+  <TenureCorrectionModal
+    v-model="showTenureCorrection"
+    :question-id="currentQuestion?.id || ''"
+    :current-value="tenureCorrectionCurrentValue"
+    @confirmed="onTenureCorrectionConfirmed"
+  />
+
   <ArrangeServiceModal
     :show="showArrangeServiceModal"
     :passport-id="String(route.query.propertyId || '')"
@@ -447,6 +458,7 @@ import PathwayStepCard from '~/components/passport-view/PathwayStepCard.vue'
 import PathwayOutcomeCard from '~/components/passport-view/PathwayOutcomeCard.vue'
 import QuestionGuidancePanel from '~/components/passport-view/QuestionGuidancePanel.vue'
 import { usePathways } from '~/composables/usePathways'
+import TenureCorrectionModal from '~/components/ui/TenureCorrectionModal.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -1268,6 +1280,13 @@ const currentQuestionType = computed(() =>
 const isAnswerValid = computed(() => {
   if (!currentQuestion.value) return false
 
+  // A locked, pre-filled answer (currently: the Ownership Profile tenure
+  // CHIPS question) is already answered server-side and read-only — don't
+  // block "Save and go to next question" on it just because its stored
+  // shape (a plain answerText string) doesn't match the array shape a
+  // normal chips toggle produces.
+  if (currentQuestion.value.locked) return true
+
   const answer = currentQuestion.value.answer
   const type = currentQuestionType.value
   const isRadioType = type === 'radio' || type === 'single_choice'
@@ -1486,6 +1505,57 @@ const isAnswerValid = computed(() => {
 
   return true
 })
+
+// Ownership Profile's locked tenure CHIPS question — the only question
+// today that ships locked:true with a correction entry point (see
+// task.service.ts's transformedQuestions comment). Identified the same way
+// the backend addresses it (sectionKey/taskKey), not by title text, so it
+// keeps matching if the question copy ever changes.
+const isTenureQuestion = computed(() => {
+  if (!currentQuestion.value?.locked) return false
+  if (currentQuestionType.value !== 'chips') return false
+  return (
+    currentStep.value?.key === 'ownershipProfile' &&
+    currentTask.value?.key === 'give_your_home_a_story'
+  )
+})
+
+// Extra props only CHIPS questions understand (locked/prefill disclaimer +
+// correction entry point) — kept out of every other question component's
+// attrs so they don't leak onto unrelated DOM.
+const questionExtraProps = computed(() => {
+  if (currentQuestionType.value !== 'chips') return {}
+  return {
+    locked: !!currentQuestion.value?.locked,
+    prefillSource: currentQuestion.value?.prefillSource ?? null,
+    prefillSourceDate: currentQuestion.value?.prefillSourceDate ?? null,
+    allowCorrection: isTenureQuestion.value,
+  }
+})
+
+// Reverse-maps the stored chips value (e.g. 'share_of_freehold') back to
+// its Title-Case label (e.g. 'Share of Freehold') using the question's own
+// options list, so the correction modal can pre-select the current tenure
+// rather than opening blank.
+const tenureCorrectionCurrentValue = computed(() => {
+  const ans = currentQuestion.value?.answer
+  if (typeof ans !== 'string' || !ans) return null
+  const opt = (currentQuestion.value?.options || []).find((o) => o.value === ans)
+  return opt?.label || null
+})
+
+const showTenureCorrection = ref(false)
+function openTenureCorrection() {
+  showTenureCorrection.value = true
+}
+async function onTenureCorrectionConfirmed() {
+  // Rare, heavier action (it can add/remove a whole section) — refetch
+  // rather than patch local state, per the backend contract's guidance.
+  const passportId = String(route.query.propertyId || '')
+  if (passportId) await loadPassport(passportId)
+  if (stepId) setCurrentStep(stepId)
+  if (stepId) await loadSectionQuestions(stepId, currentTask.value?.id || taskId)
+}
 
 const getQuestionComponent = computed(() => {
   const type = currentQuestionType.value

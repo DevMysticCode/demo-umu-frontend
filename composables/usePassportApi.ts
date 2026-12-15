@@ -36,6 +36,34 @@ export const usePassportApi = () => {
       body: { value },
     })
 
+  // Tenure correction (Ownership Profile's locked tenure CHIPS question) —
+  // preview shows whether this change would add/remove the Leasehold
+  // section before the seller confirms; confirm applies it. Both take the
+  // same Title-Case value as the self-declare picker ('Freehold',
+  // 'Share of Freehold', 'Leasehold', 'Commonhold', 'Shared Ownership',
+  // 'Flying Freehold').
+  const previewTenureCorrection = (questionId: string, value: string) =>
+    $fetch<{ willAddSection: boolean; willRemoveSection: boolean }>(
+      `${base}/questions/${questionId}/tenure-correction/preview`,
+      {
+        method: 'POST',
+        headers: { ...headers(), 'Content-Type': 'application/json' },
+        body: { value },
+      },
+    )
+
+  const confirmTenureCorrection = (questionId: string, value: string) =>
+    $fetch<{
+      success: boolean
+      sectionAdded: boolean
+      sectionRemoved: boolean
+      updatedSiblings: Array<{ id: string; skipped: boolean; status: string }>
+    }>(`${base}/questions/${questionId}/tenure-correction/confirm`, {
+      method: 'POST',
+      headers: { ...headers(), 'Content-Type': 'application/json' },
+      body: { value },
+    })
+
   const completeTask = (taskId: string) =>
     $fetch(`${base}/tasks/${taskId}/complete`, {
       method: 'POST',
@@ -77,6 +105,8 @@ export const usePassportApi = () => {
     getAccess,
     getQuestions,
     answerQuestion,
+    previewTenureCorrection,
+    confirmTenureCorrection,
     completeTask,
     getPropertyImages,
     updatePropertyImages,

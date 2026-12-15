@@ -134,9 +134,7 @@
                 "
               >
                 <option value="" disabled selected>Select…</option>
-                <option value="Freehold">Freehold</option>
-                <option value="Leasehold">Leasehold</option>
-                <option value="Commonhold">Commonhold</option>
+                <option v-for="t in TENURE_OPTIONS" :key="t" :value="t">{{ t }}</option>
               </select>
               <div v-else class="cl-lr-tile-v">{{ tenureDisplay }}</div>
             </div>
@@ -862,6 +860,41 @@
         </div>
       </div>
 
+      <!-- Mandatory tenure gate — HM Land Registry couldn't confirm the
+           tenure, and the backend now hard-blocks activation until one is
+           self-declared (POST /property/:id/self-declare). Shown here
+           (rather than as a generic error) so the Issue button stays
+           disabled with a clear next action, matching the KYC/payment
+           gates already on this screen. -->
+      <div v-if="tenureGateRequired" class="cl-card cl-mb-sm" role="alert">
+        <div class="cl-eyebrow cl-mb-xs">Tenure needed to issue your Passport</div>
+        <p class="cl-body" style="margin-bottom: 10px">
+          HM Land Registry could not automatically determine this property's
+          tenure. Please confirm it below before issuing your Passport.
+        </p>
+        <select
+          class="cl-lr-tile-select"
+          style="width: 100%; padding: 10px 12px"
+          :disabled="savingSelfDeclare"
+          @change="
+            onSelfDeclare(
+              'tenure',
+              ($event.target as HTMLSelectElement).value,
+            )
+          "
+        >
+          <option value="" disabled :selected="!selectedProperty?.tenure">Select tenure…</option>
+          <option
+            v-for="t in TENURE_OPTIONS"
+            :key="t"
+            :value="t"
+            :selected="selectedProperty?.tenure === t"
+          >
+            {{ t }}
+          </option>
+        </select>
+      </div>
+
       <div v-if="issueError" class="cl-err-banner" role="alert">
         <span>{{ issueError }}</span>
         <NuxtLink
@@ -1065,6 +1098,7 @@ import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } 
 import { useRoute, useRouter } from 'vue-router'
 import type { Stripe, StripeCardElement } from '@stripe/stripe-js'
 import PropertySearchInput from '~/components/property/PropertySearchInput.vue'
+import { TENURE_OPTIONS } from '~/utils/tenureOptions'
 
 // Every catch block in this file used to fall back to `e?.message` when
 // the backend didn't send a structured error - fine for an HTTP error
@@ -1171,6 +1205,11 @@ const verificationError = ref('')
 const verifyLoading = ref(false)
 const issueError = ref('')
 const issueLoading = ref(false)
+// Mandatory tenure gate — set when /passport/:id/activate rejects with the
+// "Tenure could not be resolved automatically..." 400. Blocks "Issue my
+// Passport" until a tenure is self-declared (see onSelfDeclare + the
+// tenure-gate card on the 'lr-found' screen).
+const tenureGateRequired = ref(false)
 
 // Profile (for proprietor name)
 const userFullName = ref<string>('')
@@ -1233,6 +1272,13 @@ async function onSelfDeclare(field: 'tenure' | 'propertyType', value: string) {
       body: { [field]: value },
     })
     selectedProperty.value = { ...selectedProperty.value, [field]: value }
+    // Tenure now resolved — lift the mandatory gate blocking "Issue my
+    // Passport" (see finalizeAfterVerification's catch below). Does not
+    // auto-retry activation: the user taps Issue again themselves.
+    if (field === 'tenure' && tenureGateRequired.value) {
+      tenureGateRequired.value = false
+      issueError.value = ''
+    }
   } catch (e) {
     // Surfaced rather than swallowed — a silent failure here previously left
     // tenure/propertyType permanently null even after the user picked a
@@ -1572,7 +1618,11 @@ const ctaLabel = computed(() => {
     case 'kyc-verified':
       return 'Verify property ownership →'
     case 'lr-found':
-      return issueLoading.value ? 'Issuing…' : 'Issue my Passport →'
+      if (issueLoading.value) return 'Issuing…'
+      if (tenureGateRequired.value && !selectedProperty.value?.tenure) {
+        return 'Select tenure above to continue →'
+      }
+      return 'Issue my Passport →'
     default:
       return 'Continue →'
   }
@@ -1590,6 +1640,10 @@ const ctaDisabled = computed(() => {
       return !selectedProperty.value
     case 'kyc-id':
       return !idFrontFile.value
+    case 'lr-found':
+      // Mandatory tenure gate — user must self-declare before they can tap
+      // "Issue my Passport" again (see finalizeAfterVerification's catch).
+      return tenureGateRequired.value && !selectedProperty.value?.tenure
     default:
       return false
   }
@@ -2131,7 +2185,17 @@ async function finalizeAfterVerification() {
 
     finishAndNavigate(passportId)
   } catch (e: any) {
-    issueError.value = friendlyFetchError(e, 'Could not issue your Passport. Please try again.')
+    const serverMessage: string = e?.data?.message || ''
+    // Hard tenure gate (backend, 2026-12): activate now 400s with this
+    // exact message when neither Land Registry nor self-declare has
+    // resolved Property.tenure yet. Surface the self-declare picker as a
+    // required gate rather than a generic retryable error.
+    if (/tenure could not be resolved automatically/i.test(serverMessage)) {
+      tenureGateRequired.value = true
+      issueError.value = ''
+    } else {
+      issueError.value = friendlyFetchError(e, 'Could not issue your Passport. Please try again.')
+    }
   } finally {
     issueLoading.value = false
   }
