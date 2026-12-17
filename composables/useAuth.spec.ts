@@ -51,6 +51,21 @@ describe('useAuth - sign-up journey', () => {
     )
   })
 
+  it('register sends the verify-otp signupToken in the body (proof of email ownership)', async () => {
+    fetchMock().mockResolvedValueOnce({ token: 'abc' })
+    const { register } = useAuth()
+
+    await register({ email: 'a@b.com', password: 'hunter2', firstName: 'Ada', signupToken: 'fictional-signup-token' })
+
+    expect(fetchMock()).toHaveBeenCalledWith(
+      'https://api.test.local/auth/register',
+      expect.objectContaining({
+        headers: { 'X-Umu-App': 'mobile' },
+        body: { email: 'a@b.com', password: 'hunter2', firstName: 'Ada', signupToken: 'fictional-signup-token' },
+      }),
+    )
+  })
+
   it('register propagates a backend validation error rather than swallowing it', async () => {
     fetchMock().mockRejectedValueOnce(Object.assign(new Error('Conflict'), { statusCode: 409 }))
     const { register } = useAuth()

@@ -41,6 +41,8 @@ export const useAuth = () => {
     dob?: string
     postcode?: string
     gender?: string
+    // Single-use proof from verify-otp (see utils/signupToken.ts).
+    signupToken?: string
   }) => {
     return $fetch(`${base}/auth/register`, {
       method: 'POST',

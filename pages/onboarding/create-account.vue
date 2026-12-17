@@ -107,6 +107,12 @@
             </label>
           </div>
 
+          <!-- Expired email proof: recover through the existing Forgot password step on sign-in -->
+          <div v-if="proofExpiredMessage" class="proof-expired" role="alert">
+            <p>{{ proofExpiredMessage }}</p>
+            <NuxtLink to="/onboarding/signin" class="link">Go to Forgot password</NuxtLink>
+          </div>
+
           <!-- Submit Button -->
           <div class="create-account-submit">
             <ContinueButton
@@ -149,6 +155,7 @@ definePageMeta({
 // Use the composable for all data and methods
 const {
   form,
+  proofExpiredMessage,
   isLoading,
   showTermsModal,
   selectedAddress,
@@ -279,6 +286,18 @@ function onAddressSelect(property: any) {
 
 .form-check label {
   @apply text-gray-700;
+}
+
+/* Expired email proof */
+.proof-expired {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: #991b1b;
+}
+.proof-expired p {
+  margin: 0 0 6px;
 }
 
 .link {
